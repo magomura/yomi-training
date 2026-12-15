@@ -1,0 +1,152 @@
+'use strict'
+function fresh(){
+  return (
+{
+  version: 1,
+
+  // 全体の記録（かずトレと同じ考え方）
+  total: 0,                  // 決着した本ステップの数（readBlock を含む）
+  graded: 0,                 // そのうち、正誤をつけたステップの数
+  correct: 0,                // 初回正解の数
+  lastStudyDate: null,       // 'YYYY-MM-DD'（端末の日付）
+  days: {},                  // { 'YYYY-MM-DD': その日に決着したステップ数 }
+  studyDays: 0,              // 取り組んだ日の通算（とぎれても減らない）
+
+  // 種類ごとの記録（9種類とも同じ形）
+  types: {
+    beat:        { total: 0, correct: 0, misses: 0, last5: [] },
+    pick:        { total: 0, correct: 0, misses: 0, last5: [] },
+    split:       { total: 0, correct: 0, misses: 0, last5: [] },
+    whichBreak:  { total: 0, correct: 0, misses: 0, last5: [] },
+    nextChunk:   { total: 0, correct: 0, misses: 0, last5: [] },
+    chunkRead:   { total: 0, correct: 0, misses: 0, last5: [] },
+    wordReview:  { total: 0, correct: 0, misses: 0, last5: [] },
+    wordPreview: { total: 0, correct: 0, misses: 0, last5: [] },
+    question:    { total: 0, correct: 0, misses: 0, last5: [] }
+  },                         // last5 は直近5回の初回正解（1/0）
+
+  // 音ごとの記録（LEVEL 1。10 の 2-1）
+  tags: {
+    sokuon: { total: 0, correct: 0, last5: [] },
+    youon:  { total: 0, correct: 0, last5: [] },
+    chouon: { total: 0, correct: 0, last5: [] }
+  },
+
+  items: {},                 // 項目ごとの記録（LEVEL 1・2）
+  words: {},                 // 言葉の復習（LEVEL 3）
+  stories: {},               // 物語の進みぐあい
+
+  recent: [],                // 最近の結果（5回まで）
+  levelDone: { 1: 0, 2: 0, 3: 0 },   // LEVEL ごとの、10ステップを終えた回数
+
+  recommended: 1,            // おすすめの LEVEL（下げない）
+  breakStage: 0,             // 区切りの段階 0〜2
+
+  // あそびチケット
+  tickets: {
+    held: 0,                 // 持っている枚数
+    day: null,               // 'YYYY-MM-DD'。下の2つを数えている日
+    earnedToday: 0,          // その日にもらった枚数（最大3）
+    playedToday: 0,          // その日にあそんだ回数（最大3）
+    totalEarned: 0,
+    totalUsed: 0
+  },
+
+  // きいたよ
+  listened: { total: 0, lastDate: null, bonusPending: false },   // bonusPending=次のゲームで金色の宝箱を出す
+
+  // コレクション（13 を参照）
+  collection: {
+    completed: 0,            // 10ステップを終えた回数
+    owned: [],               // 持っているもののID
+    lastAwards: [],          // 直近の回で手に入れたID
+    drawDay: null, dailyDraws: 0, missDraws: 0,
+    streaks: { 1: 0, 2: 0, 3: 0 }, best: { 1: 0, 2: 0, 3: 0 },
+    pendingLevel: null,      // 始めたまま終えていない LEVEL
+    lookups: 0,              // ふりがなを見て確かめた回数
+    recovered: 0,            // 解き直し正解の数
+    rereads: 0               // 読み直したあと、質問に自力で正解した数
+  },
+
+  // ゲームの記録
+  game: {
+    runner: {
+      unlocked: [1],         // 遊べるステージ
+      stages: {}             // { '1': { plays: 2, best: 34, cleared: true } }
+    }
+  },
+
+  // 設定
+  settings: { ruby: 'tap' }  // 'tap' = おして出す、'always' = いつも出す
+}
+  )
+}
+const object = x=>x!==null && typeof x==='object' && !Array.isArray(x)
+const count = x=>Number.isSafeInteger(x)&&x>=0
+const date = x=>typeof x==='string' && /^\d{4}-\d\d-\d\d$/.test(x)
+function fill(x,defaults){
+  for(const [k,v] of Object.entries(defaults)){
+    if(!Object.hasOwn(x,k)) x[k]=v
+    else if(object(v)&&object(x[k])) fill(x[k],v)
+  }
+  return x
+}
+function shape(x,ref){
+  if(object(ref)) return object(x)&&Object.keys(ref).every(k=>shape(x[k],ref[k]))
+  if(Array.isArray(ref)) return Array.isArray(x)
+  if(typeof ref==='number') return count(x)
+  return ref===null || typeof x===typeof ref
+}
+function validState(x){
+  if(!shape(x,fresh())) return false
+  const {collection:c,tickets:t}=x
+  return x.version===1 && x.correct<=x.graded && x.graded<=x.total &&
+    x.breakStage<=2 && [1,2,3].includes(x.recommended) &&
+    [null,1,2,3].includes(c.pendingLevel) && ['tap','always'].includes(x.settings.ruby) &&
+    [x.lastStudyDate,t.day,x.listened.lastDate,c.drawDay].every(v=>v===null||date(v)) &&
+    Object.entries(x.days).every(([k,v])=>date(k)&&count(v)) &&
+    c.owned.every(id=>typeof id==='string') && new Set(c.owned).size===c.owned.length &&
+    t.earnedToday<=3 && t.playedToday<=3 &&
+    [...Object.values(x.types),...Object.values(x.tags)].every(v=>
+      Array.isArray(v?.last5)&&v.last5.length<=5&&v.last5.every(i=>i===0||i===1)) &&
+    Object.values(x.words).every(w=>count(w?.box)&&w.box<=5&&(w.box===5?w.due===null:date(w.due))&&
+      ['seen','correct','misses','looked'].every(k=>count(w[k]))) &&
+    Object.values(x.items).every(i=>count(i?.seen)&&count(i.misses)&&typeof i.weak==='boolean') &&
+    Object.values(x.stories).every(s=>object(s?.scenes)&&(s.finishedDate===null||date(s.finishedDate))&&
+      count(s.readThrough)&&Object.values(s.scenes).every(v=>date(v?.first)&&date(v.last)&&count(v.times)))
+}
+function restore(raw){
+  if(raw===null) return fresh()
+  const x=JSON.parse(raw)
+  if(!['version','total','graded','correct','days','types','words','stories','tickets','collection'].every(k=>Object.hasOwn(x,k))
+    ||!count(x.tickets?.held)||!count(x.collection?.completed)||!Array.isArray(x.collection.owned)) throw Error('missing')
+  if(!Object.hasOwn(x,'studyDays')) x.studyDays=Object.keys(x.days).length
+  if(!validState(fill(x,fresh()))) throw Error('invalid')
+  return x
+}
+function recordStore(storage,notify){
+  const key='yomi-training:v1'
+  let state, writable=true
+  try {state=restore(storage().getItem(key))}
+  catch {
+    state=fresh()
+    writable=false
+    notify('記録を読みこめませんでした。今回は記録を保存せずに練習できます。')
+  }
+  function save(){
+    if(!writable) return false
+    try {storage().setItem(key,JSON.stringify(state));return true}
+    catch {writable=false;notify('記録を保存できませんでした。このまま練習できます。');return false}
+  }
+  const c=state.collection
+  if(c.pendingLevel){
+    c.streaks[c.pendingLevel]=0
+    c.pendingLevel=null
+    save()
+  }
+  return {state,save}
+}
+function today(d=new Date()){
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+if(typeof module!=='undefined') module.exports={fresh,validState,recordStore,restore,today}
