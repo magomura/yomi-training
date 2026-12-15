@@ -170,7 +170,7 @@
             "answer": 1,
             "evidence": [{ "block": 1, "sentence": 0 }, { "block": 1, "sentence": 1 }],
             "confirm": {
-              "q": "わけが わかる 文《ぶん》は どれ？",
+              "q": "旅人《たびびと》の ことばで、わけが わかる 文《ぶん》は どれ？",
               "answer": [{ "block": 1, "sentence": 0 }],
               "wrong": [
                 [{ "block": 2, "sentence": 0 }],
@@ -237,15 +237,15 @@
         "questions": [
           {
             "kind": "fact",
-            "q": "太陽《たいよう》は、どんな 光《ひかり》を そそぎましたか。",
-            "choices": ["あたたかい 光《ひかり》", "つめたい 光《ひかり》", "まぶしい 光《ひかり》"],
+            "q": "旅人《たびびと》は、ひたいの あせを どう しましたか。",
+            "choices": ["ふいた", "あらった", "そのままに した"],
             "answer": 0,
-            "evidence": [{ "block": 0, "sentence": 1 }],
+            "evidence": [{ "block": 1, "sentence": 2 }],
             "confirm": {
-              "answer": [{ "block": 0, "sentence": 1 }],
+              "answer": [{ "block": 1, "sentence": 2 }],
               "wrong": [
-                [{ "block": 1, "sentence": 1 }],
-                [{ "block": 1, "sentence": 2 }]
+                [{ "block": 0, "sentence": 1 }],
+                [{ "block": 1, "sentence": 1 }]
               ]
             }
           },
