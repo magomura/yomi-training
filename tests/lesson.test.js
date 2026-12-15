@@ -27,3 +27,14 @@ test('E8–10 S5 completion only once',()=>{
  a.equal(s.collection.completed,1);a.ok(!s.items['pick:'+t.x.id].weak)
  a.deepEqual(s.tags.sokuon.last5,[0,1]);a.ok(validState(s))
 })
+test('E3 E5 E17',()=>{
+ const s=fresh()
+ s.types.split.last5=[0]
+ const steps=require('../engine').sentencePlan(s,d,rng)
+ a.deepEqual(steps.map(t=>t.type),['split','split','whichBreak','whichBreak','nextChunk','nextChunk',...Array(4).fill('chunkRead')])
+ a.equal(new Set(steps.map(t=>t.x.id)).size,10)
+ for(const [score,stage] of [[8,1],[9,2],[10,2],[6,2],[5,1],[4,0],[4,0]]){
+  settle(s,{index:9,level:2,correct:score-1,graded:9},{...steps[2]},'2026-12-15')
+  a.equal(s.breakStage,stage)
+ }
+})
