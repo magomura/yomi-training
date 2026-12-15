@@ -1,0 +1,139 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const url = require('node:url').pathToFileURL(
+  process.cwd() + '/index.html',
+).href
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME || '/usr/bin/chromium',
+    args: ['--no-sandbox'],
+  })
+  try {
+    for (const width of [390, 1280, 320]) {
+      const p = await browser.newPage({ viewport: { width, height: 880 } })
+      const errors = []
+      p.on('pageerror', (e) => {
+        errors.push(e)
+        console.log(e.message)
+      })
+      p.on('request', (r) => {
+        if (!r.url().startsWith('file:')) errors.push(r.url())
+      })
+      await p.goto(url)
+      await p.screenshot({ path: '/tmp/home' + width + '.png' })
+      await p.reload()
+      await p.evaluate(() => {
+        state.settings.ruby = 'tap'
+        save()
+        Math.random = () => 0.32
+      })
+      for (const level of [1, 2, 3, 3, 3, 3]) {
+        await p.evaluate(
+          (l) => document.querySelector('[data-level="' + l + '"]').click(),
+          level,
+        )
+        if (level === 3)
+          await p.evaluate(() =>
+            document.querySelector('[data-book],#again').click(),
+          )
+        const before = await p.evaluate(() => state.collection.completed)
+        const result = await p.evaluate(
+          ({ width, level }) => {
+            const overflow = [],
+              kinds = new Set()
+            function check() {
+              if (document.documentElement.scrollWidth > innerWidth)
+                overflow.push($('h2,h1').innerText)
+            }
+            // Advance the waiting periods deterministically in this walkthrough.
+            const timers = []
+            const original = window.setTimeout
+            window.setTimeout = (f) => timers.push(f)
+            try {
+              for (let i = 0; i < 200; i++) {
+                check()
+                if (!$('section')) throw Error('missing card')
+                if ($('.primary')?.textContent === 'ホームへ') {
+                  $('.primary').click()
+                  return {
+                    overflow,
+                    kinds: [...kinds],
+                    valid: validState(state),
+                    total: state.total,
+                    completed: state.collection.completed,
+                    correct: run.correct,
+                  }
+                }
+                timers.splice(0).forEach((f) => f())
+                if ($('#read')) {
+                  if ($('[data-lookup]')) $('[data-lookup]').click()
+                  $('#read').disabled = false
+                  $('#read').click()
+                  continue
+                }
+                if (!$('.choice,#hit')) {
+                  $('.primary').click()
+                  continue
+                }
+                const step = run.steps[run.index]
+                kinds.add(step.type)
+                const q =
+                  step.type === 'question'
+                    ? storyQuestion(step)
+                    : step.key
+                      ? wordTask(step)
+                      : step.x.next
+                        ? sentenceTask(step)
+                        : soundTask(step)
+                const wrong = width === 320
+                if ($('#hit')) {
+                  for (let j = 0; j < (wrong ? 1 : q.answer); j++)
+                    $('#hit').click()
+                } else {
+                  const choices = [...document.querySelectorAll('.choice')]
+                  const norm = (x) => x.replace(/\s/g, '')
+                  const target = norm(q.format ? q.format(q.answer) : q.answer)
+                  const b = choices.find(
+                    (b) => norm(b.lastChild.innerHTML) === target,
+                  )
+                  if (!wrong && !b)
+                    throw Error(
+                      'no answer ' +
+                        target +
+                        ' / ' +
+                        choices.map((b) => b.innerHTML),
+                    )
+                  const pick = wrong ? choices.find((x) => x !== b) : b
+                  pick.disabled = false
+                  pick.click()
+                }
+                $('.primary').click()
+              }
+              throw Error('loop ' + document.body.innerText)
+            } finally {
+              window.setTimeout = original
+            }
+          },
+          { width, level },
+        )
+        console.log(width, level, JSON.stringify(result))
+        assert.equal(result.completed, before + 1)
+        assert.ok(result.valid)
+        if (width !== 320) assert.equal(result.correct, level === 3 ? 7 : 10)
+        assert.deepEqual(result.overflow, [])
+        await p.reload()
+        assert.equal(
+          await p.evaluate(() => state.collection.completed),
+          before + 1,
+        )
+      }
+      assert.deepEqual(errors, [])
+      await p.close()
+    }
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})
