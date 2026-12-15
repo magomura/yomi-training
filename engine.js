@@ -150,3 +150,81 @@ function today(d=new Date()){
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
 if(typeof module!=='undefined') module.exports={fresh,validState,recordStore,restore,today}
+
+function shuffle(xs,rng=Math.random){
+  const out=xs.slice()
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(rng()*(i+1))
+    ;[out[i],out[j]]=[out[j],out[i]]
+  }
+  return out
+}
+function weak({last5}){
+  return last5.length===5?last5.reduce((n,x)=>n+x,0)<4:last5.includes(0)
+}
+function plan(state,d,types,rng=Math.random){
+  const used=new Set(),splitWords=new Set()
+  return types.map(type=>{
+    const split=type==='split'
+    const pool=split?d.splits:['beat','pick'].includes(type)?d.words:d.sentences
+    let candidates=pool.filter(x=>!x.retired&&!used.has(x.id)&&(!split||x.words.every(w=>!splitWords.has(w))))
+    if(candidates.some(x=>x.tags?.length===1)){
+      candidates=candidates.filter(x=>x.tags.length===1||x.tags.every(t=>state.tags[t].correct))
+    }
+    const item=x=>state.items[type+':'+x.id]
+    if(rng()<.3){
+      const items=candidates.filter(x=>item(x)?.weak)
+      const tags=candidates.filter(x=>x.tags?.some(t=>weak(state.tags[t])))
+      if(items.length||tags.length)candidates=items.length?items:tags
+    }
+    const x=shuffle(candidates,rng).sort((a,b)=>(item(a)?.seen||0)-(item(b)?.seen||0))[0]
+    if(!x)throw Error('教材が足りません '+type)
+    used.add(x.id)
+    if(split)x.words.forEach(id=>splitWords.add(id))
+    return {type,x}
+  })
+}
+function soundsPlan(state,d,rng=Math.random){
+  const first=['beat','pick','split']
+  const rest=shuffle(['beat','beat','beat','pick','pick','pick','split'],rng)
+  return plan(state,d,[...shuffle(first.concat(rest.slice(0,3)),rng),...rest.slice(3)],rng)
+}
+function tally(r,success){
+  r.total++
+  r.correct+=Number(success)
+  r.last5=[...r.last5,Number(success)].slice(-5)
+}
+function settle(s,run,step,date){
+  if(step.done)return false
+  step.done=true
+  const {type,x,misses=0,focus}=step,ok=misses===0,c=s.collection,l=run.level
+  s.total++
+  s.lastStudyDate=date
+  s.days[date]=(s.days[date]||0)+1
+  s.studyDays=Object.keys(s.days).length
+  if(type!=='readBlock'){
+    s.graded++;run.graded++
+    tally(s.types[type],ok);s.types[type].misses+=misses
+    if(ok){s.correct++;run.correct++}
+    if(misses===1){c.recovered++;run.recovered++}
+    if(x.id){
+      const r=s.items[type+':'+x.id]??={seen:0,misses:0}
+      r.seen++;r.misses+=misses;r.weak=!ok
+    }
+    if(x.tags){
+      const tags=ok?x.tags:type==='pick'?[focus]:x.tags.length===1?x.tags:[]
+      tags.forEach(t=>tally(s.tags[t],ok))
+    }
+  }
+  run.index++
+  if(run.index===10){
+    c.completed++;c.pendingLevel=null;s.levelDone[l]++
+    c.streaks[l]=run.correct===run.graded?c.streaks[l]+1:0
+    c.best[l]=Math.max(c.best[l],c.streaks[l])
+    s.recent=[{level:l,correct:run.correct,graded:run.graded,date},...s.recent].slice(0,5)
+    if(l<3&&s.levelDone[l]>=3&&run.correct>=8)s.recommended=Math.max(s.recommended,l+1)
+    if(l===2)s.breakStage=Math.min(2,Math.max(0,s.breakStage+(run.correct>=8?1:run.correct<=5?-1:0)))
+  }
+  return true
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{settle,shuffle,soundsPlan,weak,plan})

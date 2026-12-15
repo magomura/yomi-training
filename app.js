@@ -5,7 +5,7 @@ const {state,save}=recordStore(()=>window.localStorage,msg=>{
   $('aside').textContent=msg
 })
 const levels=['','音の かたまり','ことばの かたまり','ものがたりを 読もう']
-const available=0
+const available=1
 function show(html){
   $('main').innerHTML=html
   const title=$('main h1,main h2')
@@ -56,3 +56,149 @@ function home(){
   }
 }
 home()
+
+let run
+function start(level){
+  begin(level,soundsPlan(state,material))
+}
+function begin(level,steps,extra={}){
+  run={level,steps,index:0,correct:0,graded:0,recovered:0,...extra}
+  state.collection.pendingLevel=level
+  save();nextStep()
+}
+function frame(body){
+  show(`<div class="row"><b>LEVEL ${run.level}</b><strong>${Math.min(10,run.index+1)} / 10 ステップ</strong></div>
+  ${bar(run.index)}<section>${body}</section><button id="exit" class="text-button">ここでおわる</button>`)
+  $('#exit').onclick=()=>{
+    if(!confirm('ここまでに する？'))return
+    state.collection.pendingLevel=null
+    state.collection.streaks[run.level]=0
+    save();home()
+    $('main').insertAdjacentHTML('afterbegin','<p class="feedback">ここまで、おつかれさま。</p>')
+  }
+}
+function finish(){
+  show(`<section><p class="eyebrow">LEVEL ${run.level} ・ 10 ステップ</p>
+  <h1>さいごまで 読めたね！</h1><p>はじめに できたのは ${run.graded}問の うち ${run.correct}問。</p>
+  ${run.recovered?'<p>もういちど 考えて、'+run.recovered+'問 できたよ。</p>':''}
+  <button class="primary">ホームへ</button></section>`)
+  $('.primary').onclick=home
+}
+function commitStep(step){
+  if(settle(state,run,step,today()))save()
+}
+function nextStep(){
+  if(run.index===10)return finish()
+  const step=run.steps[run.index]
+  mainTask(step)
+}
+const big=t=>'<p class="expression">'+t+'</p>'
+const boxes=(word,index=-1,dots=false)=>beats(word).map((b,i)=>
+  `<span class="box ${i===index?'active':''}">${dots?'●<br>':''}${b}</span>`).join('')
+const dots=w=>beats(w).map(b=>/[っッ]/.test(b)?'◌':'●').join('')
+function soundTask({type,x}){
+  if(type==='split'){
+    const parts=x.words.map(id=>material.words.find(w=>w.id===id).kana)
+    return {title:'3つの ことばに 分けよう',body:big(parts.join('')),answer:parts.join(' ／ '),
+      wrong:x.wrong.map(a=>a.join(' ／ ')),hints:['知っている ことばを 1つ さがそう。','<mark>'+parts[0]+'</mark>'+parts.slice(1).join('')],
+      help:()=>[{title:'さいしょの ことばは どれ？',body:big(parts.join('')),answer:parts[0],wrong:x.firstWrong}]}
+  }
+  const w=x.kana,n=beats(w).length
+  const explain=x.tags.map(t=>({sokuon:'小さい「っ」は、「つ」と 言わないで、1つぶん まつよ。',youon:'小さい「ゃ・ゅ・ょ」は、前の 字と くっついて 1つ。',chouon:'のばす 音も、1つぶん。'})[t]).join('<br>')
+  const tap={title:'声に 出して たたこう',body:boxes(w),answer:n,guide:w,explain}
+  if(type==='beat')return {title:'音の 数だけ たたこう',body:big(w),answer:n,explain,
+    hints:[explain,boxes(w),boxes(w,-1,true)],help:()=>[
+      {title:'箱は いくつ？',body:boxes(w),answer:n},tap]}
+  return {title:'どの 書き方かな？',body:'<p>'+(x.emoji||'')+' '+x.clue+'</p>',answer:w,wrong:x.wrong.map(a=>a.text),
+    explain:boxes(w)+'<br>'+explain,hints:['声に 出して、ゆっくり 言って みよう。',dots(w),'箱ごとに 読もう。'],
+    help:choice=>{
+      const {focus,target}=x.wrong.find(a=>a.text===choice),unit=beats(w)[target]
+      const body=boxes(w,target)
+      if(beats(choice).length!==n)return [
+        {title:'●が '+n+'つなのは どっち？',answer:w,wrong:[choice],format:t=>t+'　'+dots(t)},
+        {title:(focus==='chouon'?'「'+w+'」の、のばす ':'')+'「'+unit+'」は、●いくつ？',body,answer:'1',wrong:['0','2']}]
+      return [{title:{sokuon:'「つ」と 言わないで、1つぶん まつのは どっち？',youon:'「'+unit+'」と 1つの 音で 読むのは どっち？',chouon:'「'+w+'」と 同じ 書き方は どっち？'}[focus],
+        answer:w,wrong:[choice],format:t=>boxes(t,target)}, {...tap,body,guide:null}]
+    }}
+}
+function mainTask(step){
+  const task=soundTask(step)
+  ask(task,choice=>{
+    const ok=choice===task.answer
+    if(!ok&&!step.misses){
+      step.misses=1
+      if(step.type==='pick')step.focus=step.x.wrong.find(w=>w.text===choice).focus
+      return assist(task.help(choice),()=>mainTask(step))
+    }
+    if(!ok)step.misses=2
+    commitStep(step)
+    message(ok?'○ せいかい！':'いっしょに 考えよう',solution(task),nextStep)
+  },step.misses?'もういちど やってみよう':'')
+}
+function solution(q){
+  return '<strong>'+ (q.format?q.format(q.answer):q.answer) + (typeof q.answer==='number'?' つ':'')+'</strong><div>'+(q.explain||'')+'</div>'
+}
+function assist(tasks,back,i=0,attempt=0){
+  if(i===tasks.length)return back()
+  const q=tasks[i],forward=()=>assist(tasks,back,i+1)
+  if(q.read)return q.read(forward)
+  ask(q,answer=>{
+    const ok=answer===q.answer
+    if(!ok&&!attempt)return assist(tasks,back,i,1)
+    message(ok?'そう、そのとおり！':'いっしょに 考えよう',solution(q),forward)
+  },(attempt?'もういちど 考えてみよう':'ひとつずつ、たしかめよう')+'　'+(i+1)+' / '+tasks.length)
+}
+function message(title,body,go){
+  frame('<h2>'+title+'</h2><div class="feedback">'+body+'</div><button class="primary">次へ →</button>')
+  if(run.index===10)$('#exit').remove()
+  $('.primary').onclick=go
+}
+function waitFor(ms,buttons){
+  const note=$('#wait')
+  if(!ms)return
+  note.textContent='少しまってね …'
+  buttons.forEach(b=>b.disabled=true)
+  setTimeout(()=>{note.textContent='';buttons.forEach(b=>b.disabled=false)},ms)
+}
+function ask(q,submit,label=''){
+  const tap=typeof q.answer==='number'
+  const opts=tap?[]:q.ordered||shuffle([q.answer,...q.wrong])
+  let chosen=tap?0:null,h=0
+  frame(`<p class="eyebrow">${label}</p><h2>${q.title}</h2><div id="body">${q.body||''}</div>
+  <div id="wait" role="status" class="note"></div>
+  ${tap?'<div id="dots" aria-live="polite">○</div><div class="row"><button id="hit">● たたく</button><button id="undo">1つ けす</button></div>':
+  opts.map((t,i)=>`<button class="choice" aria-pressed="false"><small>${i+1}</small><span>${q.format?q.format(t):t}</span></button>`).join('')}
+  <button class="primary" disabled>${tap?'できた':'答える'}</button>
+  <div id="hint" aria-live="polite"></div>${q.hints?'<button class="text-button" id="help">ヒントを見る</button>':''}`)
+  const send=$('.primary'),buttons=[...document.querySelectorAll('.choice')]
+  if(tap){
+    const update=n=>{
+      chosen=Math.min(8,Math.max(0,n));send.disabled=!chosen
+      $('#dots').textContent=chosen?'●'.repeat(chosen)+' '+chosen:'○'
+      if(q.guide)$('#body').innerHTML=boxes(q.guide,chosen)
+    }
+    $('#hit').onclick=()=>update(chosen+1);$('#undo').onclick=()=>update(chosen-1);update(0)
+  }else{
+    buttons.forEach((b,i)=>b.onclick=()=>{
+      buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+      chosen=opts[i];send.disabled=false
+    })
+    waitFor(q.delay||800,buttons)
+  }
+  send.onclick=()=>{send.disabled=true;submit(chosen)}
+  if(q.hints)$('#help').onclick=()=>{
+    const hint=q.hints[h++]
+    $('#hint').innerHTML=typeof hint==='function'?hint():hint
+    if(h===3&&q.hints.length===3)buttons.forEach((b,i)=>b.lastChild.innerHTML=boxes(opts[i]))
+    $('#help').textContent=h===1?'図を見る':'考え方を見る'
+    if(h===q.hints.length)$('#help').remove()
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select'))return
+  if(!['Enter',' ','Backspace','1','2','3'].includes(e.key))return
+  if(e.repeat){e.preventDefault();return}
+  if(['Enter',' '].includes(e.key)&&e.target.closest('button,summary'))return
+  const b=e.key==='Enter'?$('.primary'):e.key===' '?$('#hit,#read'):e.key==='Backspace'?$('#undo'):document.querySelectorAll('.choice')[+e.key-1]
+  if(b){e.preventDefault();b.click()}
+})
