@@ -4,7 +4,7 @@
 
 - 作成：2026-12-15　Claude
 - 状態：**信さんの承認待ち。** 承認後に、ChatGPT のレビューと Codex の実装へ進みます
-- 予定の置き場所：`magomura/yomi-training`（まだ作っていません）
+- 置き場所：[magomura/yomi-training](https://github.com/magomura/yomi-training)
 - 予定の公開先：https://magomura.github.io/yomi-training/
 
 ## ひとことで
