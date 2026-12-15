@@ -6,7 +6,6 @@ const url = require('node:url').pathToFileURL(
 ;(async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || '/usr/bin/chromium',
-    args: ['--no-sandbox'],
   })
   try {
     for (const width of [390, 1280, 320]) {
@@ -20,7 +19,18 @@ const url = require('node:url').pathToFileURL(
         if (!r.url().startsWith('file:')) errors.push(r.url())
       })
       await p.goto(url)
-      await p.screenshot({ path: '/tmp/home' + width + '.png' })
+      if (process.env.YOMI_SHOTS)
+        await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/home' + width + '.png' })
+      const layout = await p.evaluate(() => ({
+        heading: getComputedStyle($('h1')).fontSize,
+        blue: getComputedStyle($('.level')).backgroundColor,
+        row: [...document.querySelectorAll('.row [data-level]')].map((b) => b.offsetTop),
+        readings: [...document.querySelectorAll('h1 rt')].map((rt) => rt.textContent),
+      }))
+      assert.equal(layout.heading, width <= 360 ? '26px' : '29px')
+      assert.equal(layout.blue, 'rgb(229, 238, 246)')
+      assert.equal(new Set(layout.row).size, 1)
+      assert.deepEqual(layout.readings, ['きょう', 'はなし', 'で', 'あ'])
       await p.reload()
       await p.evaluate(() => {
         state.settings.ruby = 'tap'
@@ -42,6 +52,29 @@ const url = require('node:url').pathToFileURL(
             const overflow = [],
               kinds = new Set()
             function check() {
+              // U-20: ignore intentional bare targets in word/part questions.
+              const tree = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+              while (tree.nextNode()) {
+                const node = tree.currentNode
+                if (node.parentElement.closest('ruby')) continue
+                if (/[《》]/.test(node.data)) throw Error('未変換 ' + node.data)
+                if (!/\p{Script=Han}/u.test(node.data)) continue
+                const step = run.steps[run.index]
+                if (step?.key && node.parentElement.closest('#body p:not(.note)')) {
+                  if ($('#body p:not(.note) rt')) throw Error('読みの先出し')
+                  continue
+                }
+                if (step?.x.part && node.parentElement.matches('h2') &&
+                    [plain(step.x.word), step.x.part.text].some((t) => node.data.includes('「' + t + '」'))) continue
+                throw Error('ふりがななし ' + node.data)
+              }
+              if ($('#read') && run.scene) {
+                const title = $('h2').cloneNode(true)
+                title.querySelectorAll('rt').forEach((rt) => rt.remove())
+                if ($('.current') && (!title.textContent.includes(plain(run.story.title)) ||
+                    !title.textContent.includes((run.story.scenes.indexOf(run.scene) + 1) + '場面め ／ 全' + run.story.totalScenes + '場面')))
+                  throw Error('場面表示')
+              }
               if (document.documentElement.scrollWidth > innerWidth)
                 overflow.push($('h2,h1').innerText)
             }

@@ -7,7 +7,7 @@ test('D0 sample sync and full check', () => {
   validate(s)
   a.equal(
     generate(s),
-    require('node:fs').readFileSync('data/material.js', 'utf8'),
+    require('node:fs').readFileSync('data/material.js', 'utf8').replaceAll('\r\n', '\n'),
   )
   validate(load('docs/materials'))
 })
@@ -45,4 +45,18 @@ test('E1 E24', () => {
   )
   a.equal(size('｜お話《おはなし》を／ 読《よ》む。'), 6)
   a.equal(reading('走《はし》って'), 'はしって')
+})
+
+test('D-9 part matches the annotated character, flag ambiguous boundaries', () => {
+  const { checkPart } = require('../tools/import')
+  const d = load(), notes = []
+  validate(d, (note) => notes.push(note))
+  a.ok(notes.some((note) => note.includes('kitakaze-1') && note.includes('北＝きた')))
+  d.stories[0].scenes[0].words[0].part.yomi = 'かぜ'
+  a.throws(() => validate(d), /不一致/)
+  for (const [word, text, yomi] of [
+    ['両手《りょうて》', '手', 'りょう'], ['行《い》き先《さき》', '先', 'い'],
+    ['走《はし》って', '走', 'は'], ['走《はし》って', 'っ', 'っ'],
+  ]) a.throws(() => checkPart(word, { text, yomi }, a.fail))
+  checkPart('行《い》き先《さき》', { text: '先', yomi: 'さき' }, a.fail)
 })

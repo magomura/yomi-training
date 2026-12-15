@@ -2,7 +2,7 @@
   --ink: #203c36;
   --muted: #61736c;
   --main: #24608f;
-  --light: #e7f2fa;
+  --light: #e5eef6;
   --orange: #ba692d;
   --paper: #f6f7f2;
 }
@@ -191,9 +191,6 @@ aside {
     bottom: auto;
     top: 4px;
   }
-  .hero h1 {
-    font-size: 26px;
-  }
 }
 @media (max-width: 380px) {
   .hero svg {
@@ -377,4 +374,16 @@ rt[hidden] {
   .hero + section p {
     font-size: 15px;
   }
+}
+
+.primary rt {
+  color: inherit;
+}
+.scene {
+  display: block;
+  font-size: 16px;
+  color: var(--main);
+}
+.guide {
+  font-size: 16px;
 }

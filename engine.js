@@ -84,7 +84,12 @@ function fresh() {
 }
 const object = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
 const count = (x) => Number.isSafeInteger(x) && x >= 0
-const date = (x) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x)
+function date(x) {
+  if (typeof x !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x)) return false
+  const day = new Date(x + 'T00:00:00Z')
+  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(x)
+}
+const isId = (v) => typeof v === 'string' && v.trim().length > 0
 function fill(x, defaults) {
   for (const [k, v] of Object.entries(defaults)) {
     if (!Object.hasOwn(x, k)) x[k] = v
@@ -114,20 +119,33 @@ function validState(x) {
       (v) => v === null || date(v),
     ) &&
     Object.entries(x.days).every(([k, v]) => date(k) && count(v)) &&
-    c.owned.every((id) => typeof id === 'string') &&
+    x.recent.length <= 5 &&
+    x.recent.every((r) =>
+      object(r) && [1, 2, 3].includes(r.level) && date(r.date) &&
+      count(r.correct) && count(r.graded) &&
+      r.correct <= r.graded && r.graded <= 10
+    ) &&
+    c.owned.every(isId) &&
+    c.lastAwards.every(isId) &&
+    x.game.runner.unlocked.every((n) => count(n) && n > 0) &&
+    Object.values(x.game.runner.stages).every((stage) =>
+      object(stage) && count(stage.plays) && count(stage.best) &&
+      typeof stage.cleared === 'boolean'
+    ) &&
     new Set(c.owned).size === c.owned.length &&
     t.earnedToday <= 3 &&
     t.playedToday <= 3 &&
     [...Object.values(x.types), ...Object.values(x.tags)].every(
       (v) =>
-        Array.isArray(v?.last5) &&
+        count(v?.total) && count(v.correct) && v.correct <= v.total &&
+        Array.isArray(v.last5) &&
         v.last5.length <= 5 &&
         v.last5.every((i) => i === 0 || i === 1),
     ) &&
     Object.values(x.words).every(
       (w) =>
         count(w?.box) &&
-        w.box <= 5 &&
+        w.box <= 5 && w.correct <= w.seen &&
         (w.box === 5 ? w.due === null : date(w.due)) &&
         ['seen', 'correct', 'misses', 'looked'].every((k) => count(w[k])),
     ) &&
@@ -166,6 +184,10 @@ function restore(raw) {
     !Array.isArray(x.collection.owned)
   )
     throw Error('missing')
+  // 既存の種類は last5 のみ補完可能。壊れた集計値をゼロに戻さない。
+  for (const v of Object.values(x.types))
+    if (!count(v?.total) || !count(v.correct) || !count(v.misses))
+      throw Error('invalid type')
   if (!Object.hasOwn(x, 'studyDays')) x.studyDays = Object.keys(x.days).length
   if (!validState(fill(x, fresh()))) throw Error('invalid')
   return x
@@ -179,7 +201,7 @@ function recordStore(storage, notify) {
   } catch {
     state = fresh()
     writable = false
-    notify('記録を読みこめませんでした。今回は記録を保存せずに練習できます。')
+    notify('記録《きろく》を読《よ》みこめませんでした。今回《こんかい》は記録《きろく》を保存《ほぞん》せずに練習《れんしゅう》できます。')
   }
   function save() {
     if (!writable) return false
@@ -188,7 +210,7 @@ function recordStore(storage, notify) {
       return true
     } catch {
       writable = false
-      notify('記録を保存できませんでした。このまま練習できます。')
+      notify('記録《きろく》を保存《ほぞん》できませんでした。このまま練習《れんしゅう》できます。')
       return false
     }
   }

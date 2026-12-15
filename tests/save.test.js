@@ -74,3 +74,46 @@ test('U19 cache', () => {
   for (const m of html.matchAll(/\?v=([^"]+)/g))
     a.equal(m[1], html.match(/<small\s*>v([^<]+)/)[1])
 })
+
+test('S-2 invalid nested data never reaches setItem, even on pending recovery', () => {
+  const row = { level: 3, graded: 7, correct: 6, date: '2024-02-29' }
+  for (const change of [
+    ...[null, {}, { level: 4 }, { level: '1' }, { date: '2026-02-29' },
+      { correct: 8 }, { correct: -1 }, { graded: 11 }, { graded: 6.5 },
+    ].map((bad) => (s) => s.recent.push(bad && Object.keys(bad).length ? { ...row, ...bad } : bad)),
+    (s) => s.recent = Array(6).fill(row),
+    (s) => s.collection.lastAwards.push(5),
+    (s) => s.collection.owned.push('test-a', 'test-a'),
+    (s) => s.game.runner.unlocked.push(-1),
+    (s) => s.game.runner.stages[1] = { plays: 1, best: -1, cleared: true },
+    (s) => delete s.types.pick.total,
+    (s) => s.types.pick.last5 = [1, 2],
+    (s) => s.days['2026-04-31'] = 1,
+    (s) => s.words['test-word'] = { box: 5, due: row.date, correct: 0, seen: 1, misses: 2, looked: 0 },
+  ]) {
+    const s = fresh()
+    s.collection.pendingLevel = 1
+    s.recent = [row]
+    change(s)
+    const raw = JSON.stringify(s)
+    a.throws(() => restore(raw))
+    let writes = 0, warnings = 0
+    const store = recordStore(() => ({
+      getItem: () => raw, setItem: () => writes++,
+    }), () => warnings++)
+    a.equal(store.save(), false)
+    a.equal(writes, 0)
+    a.equal(warnings, 1)
+  }
+})
+test('S-3 keep unknown IDs and two misses in one attempt', () => {
+  const s = fresh()
+  s.recent.push({ level: 3, correct: 0, graded: 7, date: '2024-02-29' })
+  s.collection.owned.push('test-old')
+  s.items['pick:test-old'] = { seen: 1, misses: 2, weak: true }
+  s.words['test-old'] = { seen: 1, correct: 0, misses: 2, looked: 1, box: 0, due: '2026-12-16' }
+  const old = structuredClone(s)
+  delete old.types.pick.last5
+  delete old.settings
+  a.deepEqual(restore(JSON.stringify(old)), s)
+})

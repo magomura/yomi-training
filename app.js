@@ -4,13 +4,14 @@ const { state, save } = recordStore(
   () => window.localStorage,
   (msg) => {
     $('aside').hidden = false
-    $('aside').textContent = msg
+    $('aside').innerHTML = ruby(msg)
   },
 )
-const levels = ['', '音の かたまり', 'ことばの かたまり', 'ものがたりを 読もう']
+const levels = ['', '音《おと》の かたまり', 'ことばの かたまり', 'ものがたりを 読《よ》もう']
 const available = 3
 function show(html) {
-  $('main').innerHTML = html
+  // 操作文の《読み》だけを展開。出題語は plain、本文は annotated で別に処理する。
+  $('main').innerHTML = ruby(html)
   const title = $('main h1,main h2')
   if (title) {
     title.tabIndex = -1
@@ -31,8 +32,8 @@ function home() {
   const tags = [
     [],
     ['きっぷ', 'きゅうり', 'ケーキ'],
-    ['大きな', '船が', '出ました。'],
-    ['北風', '太陽', '旅人'],
+    ['大《おお》きな', '船《ふね》が', '出《で》ました。'],
+    ['北風《きたかぜ》', '太陽《たいよう》', '旅人《たびびと》'],
   ]
   show(`<div class="hero">
   <svg viewBox="0 0 180 144" aria-hidden="true">
@@ -51,12 +52,12 @@ function home() {
     </g>
     <path fill="none" stroke="#24608f" stroke-width="2.6" stroke-linecap="round" d="M23 36q8-2 12 5q2-8 10-9m1 20q5 0 8 4q2-6 7-6"/>
   </svg>
-  <p class="eyebrow">すこしずつ、読めるを ふやそう</p>
-  <h1>今日は、どんな<br>お話に 出会えるかな。</h1>
-  <p class="lead">1回10ステップ。じぶんのペースで。<br>読めない字は、止まって たしかめよう。</p></div>
+  <p class="eyebrow">すこしずつ、読《よ》めるを ふやそう</p>
+  <h1>今日《きょう》は、どんな<br>お話《はなし》に 出《で》会《あ》えるかな。</h1>
+  <p class="lead">｜1回《いっかい》10ステップ。じぶんのペースで。<br>読《よ》めない字《じ》は、止《と》まって たしかめよう。</p></div>
   <section><span class="level">LEVEL ${l}</span>
   <h2>${levels[l]}</h2>
-  <p>${['', '手を たたくように、音を かぞえよう。', 'ことばの まとまりで 読んでみよう。', 'ことばを たしかめて、お話を 読もう。'][l]}</p>
+  <p>${['', '手《て》を たたくように、音《おと》を かぞえよう。', 'ことばの まとまりで 読《よ》んでみよう。', 'ことばを たしかめて、お話《はなし》を 読《よ》もう。'][l]}</p>
   ${tags[l].map((t) => '<span class="tag">' + t + '</span>').join('')}
   <button class="primary" data-level="${l}">LEVEL ${l}の 10ステップ はじめる →</button>
   <div class="row">${[1, 2, 3]
@@ -66,9 +67,9 @@ function home() {
         `<button data-level="${i}">LEVEL ${i}<br><span style="font-size:13px">${levels[i]}</span></button>`,
     )
     .join('')}</div></section>
-  <section><div class="row"><strong>今日のミッション</strong><b>${n} / 10ステップ</b></div>${bar(n)}</section>
-  <details><summary>おうちの方へ</summary><p>学習日数 ${state.studyDays}日 ・ 合計 ${state.total}ステップ<br>記録はこのブラウザに保存されます。</p>
-  <label>物語のふりがな <select><option value="tap">おして出す</option><option value="always">いつも出す</option></select></label></details>`)
+  <section><div class="row"><strong>今日《きょう》のミッション</strong><b>${n} / 10ステップ</b></div>${bar(n)}</section>
+  <details><summary>おうちの方《かた》へ</summary><p>学習《がくしゅう》日数《にっすう》 ${state.studyDays}日《にち》 ・ 合計《ごうけい》 ${state.total}ステップ<br>記録《きろく》はこのブラウザに保存《ほぞん》されます。</p>
+  <label>物語《ものがたり》のふりがな <select><option value="tap">おしてだす</option><option value="always">いつもだす</option></select></label></details>`)
   $('select').value = state.settings.ruby
   $('select').onchange = (e) => {
     state.settings.ruby = e.target.value
@@ -120,10 +121,10 @@ function frame(body, shown = run.index) {
 }
 function finish() {
   show(`<section><p class="eyebrow">☆ TODAY’S MISSION ・ LEVEL ${run.level}</p>
-  <h1>10ステップ、取り組めたね！</h1><p>はじめに できたのは ${run.graded}問の うち ${run.correct}問。</p>
-  ${run.recovered ? '<p>もういちど 考えて、' + run.recovered + '問 できたよ。</p>' : ''}
-  ${run.looked?.size ? '<p>ことばを しらべた 回数　' + run.looked.size + '回</p>' : ''}
-  ${run.scene ? '<p>お話し してみよう。<br>' + ruby(run.story.talk) + '</p>' : ''}
+  <h1>10ステップ、取《と》り組《く》めたね！</h1><p>はじめに できたのは ${run.graded}問《もん》の うち ${run.correct}問《もん》。</p>
+  ${run.recovered ? '<p>もういちど 考《かんが》えて、' + run.recovered + '問《もん》 できたよ。</p>' : ''}
+  ${run.looked?.size ? '<p>ことばを しらべた 回数《かいすう》　' + run.looked.size + '回《かい》</p>' : ''}
+  ${run.scene ? '<p>お話《はなし》 してみよう。<br>' + ruby(run.story.talk) + '</p>' : ''}
   <button class="primary">ホームへ</button></section>`)
   $('.primary').onclick = home
 }
@@ -156,12 +157,12 @@ function soundTask({ type, x }) {
       (id) => material.words.find((w) => w.id === id).kana,
     )
     return {
-      title: '3つの ことばに 分けよう',
+      title: '3つの ことばに 分《わ》けよう',
       body: big(parts.join('')),
       answer: parts.join(' ／ '),
       wrong: x.wrong.map((a) => a.join(' ／ ')),
       hints: [
-        '知っている ことばを 1つ さがそう。',
+        '知《し》っている ことばを 1つ さがそう。',
         '<mark>' + parts[0] + '</mark>' + parts.slice(1).join(''),
       ],
       help: () => [
@@ -180,14 +181,14 @@ function soundTask({ type, x }) {
     .map(
       (t) =>
         ({
-          sokuon: '小さい「っ」は、「つ」と 言わないで、1つぶん まつよ。',
-          youon: '小さい「ゃ・ゅ・ょ」は、前の 字と くっついて 1つ。',
-          chouon: 'のばす 音も、1つぶん。',
+          sokuon: '小《ちい》さい「っ」は、「つ」と 言《い》わないで、1つぶん まつよ。',
+          youon: '小《ちい》さい「ゃ・ゅ・ょ」は、前《まえ》の 字《じ》と くっついて 1つ。',
+          chouon: 'のばす 音《おと》も、1つぶん。',
         })[t],
     )
     .join('<br>')
   const tap = {
-    title: '声に 出して たたこう',
+    title: '声《こえ》に 出《だ》して たたこう',
     body: boxes(w),
     answer: n,
     guide: w,
@@ -195,23 +196,23 @@ function soundTask({ type, x }) {
   }
   if (type === 'beat')
     return {
-      title: '音の 数だけ たたこう',
+      title: '音《おと》の 数《かず》だけ たたこう',
       body: big(w),
       answer: n,
       explain,
       hints: [explain, boxes(w), boxes(w, -1, true)],
-      help: () => [{ title: '箱は いくつ？', body: boxes(w), answer: n }, tap],
+      help: () => [{ title: '箱《はこ》は いくつ？', body: boxes(w), answer: n }, tap],
     }
   return {
-    title: 'どの 書き方かな？',
+    title: 'どの 書《か》き方《かた》かな？',
     body: '<p>' + (x.emoji || '') + ' ' + x.clue + '</p>',
     answer: w,
     wrong: x.wrong.map((a) => a.text),
     explain: boxes(w) + '<br>' + explain,
     hints: [
-      '声に 出して、ゆっくり 言って みよう。',
+      '声《こえ》に 出《だ》して、ゆっくり 言《い》って みよう。',
       dots(w),
-      '箱ごとに 読もう。',
+      '箱《はこ》ごとに 読《よ》もう。',
     ],
     help: (choice) => {
       const { focus, target } = x.wrong.find((a) => a.text === choice),
@@ -239,9 +240,9 @@ function soundTask({ type, x }) {
       return [
         {
           title: {
-            sokuon: '「つ」と 言わないで、1つぶん まつのは どっち？',
-            youon: '「' + unit + '」と 1つの 音で 読むのは どっち？',
-            chouon: '「' + w + '」と 同じ 書き方は どっち？',
+            sokuon: '「つ」と 言《い》わないで、1つぶん まつのは どっち？',
+            youon: '「' + unit + '」と 1つの 音《おと》で 読《よ》むのは どっち？',
+            chouon: '「' + w + '」と 同《おな》じ 書《か》き方《かた》は どっち？',
           }[focus],
           answer: w,
           wrong: [choice],
@@ -277,12 +278,12 @@ function mainTask(step) {
       }
       if (!ok) step.misses = 2
       if (!ok && step.type === 'question')
-        return message('いっしょに 考えよう', solution(task), () =>
+        return message('いっしょに 考《かんが》えよう', solution(task), () =>
           confirmText(step),
         )
       commitStep(step)
       message(
-        ok ? '○ せいかい！' : 'いっしょに 考えよう',
+        ok ? '○ せいかい！' : 'いっしょに 考《かんが》えよう',
         solution(task),
         nextStep,
         true,
@@ -312,12 +313,12 @@ function assist(tasks, back, i = 0, attempt = 0) {
       const ok = answer === q.answer
       if (!ok && !attempt) return assist(tasks, back, i, 1)
       message(
-        ok ? 'そう、そのとおり！' : 'いっしょに 考えよう',
+        ok ? 'そう、そのとおり！' : 'いっしょに 考《かんが》えよう',
         solution(q),
         forward,
       )
     },
-    (attempt ? 'もういちど 考えてみよう' : 'ひとつずつ、たしかめよう') +
+    (attempt ? 'もういちど 考《かんが》えてみよう' : 'ひとつずつ、たしかめよう') +
       '　' +
       (i + 1) +
       ' / ' +
@@ -330,7 +331,7 @@ function message(title, body, go, settled = false) {
       title +
       '</h2><div class="feedback">' +
       body +
-      '</div><button class="primary">次へ →</button>',
+      '</div><button class="primary">次《つぎ》へ →</button>',
     run.index - Number(settled),
   )
   if (run.index === 10) $('#exit').remove()
@@ -339,16 +340,19 @@ function message(title, body, go, settled = false) {
 function waitFor(ms, buttons) {
   const note = $('#wait')
   if (!ms) return
-  note.textContent = '少しまってね …'
+  note.innerHTML = ruby('少《すこ》しまってね …')
   buttons.forEach((b) => (b.disabled = true))
   setTimeout(() => {
     note.textContent = ''
     buttons.forEach((b) => (b.disabled = false))
   }, ms)
 }
+function choicesFor(q, rng = Math.random) {
+  return q.ordered || shuffle([q.answer, ...q.wrong], rng)
+}
 function ask(q, submit, label = '') {
   const tap = typeof q.answer === 'number'
-  const opts = tap ? [] : q.ordered || shuffle([q.answer, ...q.wrong])
+  const opts = tap ? [] : choicesFor(q)
   let chosen = tap ? 0 : null,
     h = 0
   frame(`<p class="eyebrow">${label}</p><h2>${q.title}</h2><div id="body">${q.body || ''}</div>
@@ -363,8 +367,8 @@ function ask(q, submit, label = '') {
           )
           .join('')
   }
-  <button class="primary" disabled>${tap ? 'できた' : '答える'}</button>
-  <div id="hint" aria-live="polite"></div>${q.hints ? '<button class="text-button" id="help">ヒントを見る</button>' : ''}`)
+  <button class="primary" disabled>${tap ? 'できた' : '答《こた》える'}</button>
+  <div id="hint" aria-live="polite"></div>${q.hints ? '<button class="text-button" id="help">ヒントを見《み》る</button>' : ''}`)
   if (q.setup) q.setup()
   const send = $('.primary'),
     buttons = [...document.querySelectorAll('.choice')]
@@ -398,10 +402,10 @@ function ask(q, submit, label = '') {
   if (q.hints)
     $('#help').onclick = () => {
       const hint = q.hints[h++]
-      $('#hint').innerHTML = typeof hint === 'function' ? hint() : hint
+      $('#hint').innerHTML = ruby(typeof hint === 'function' ? hint() : hint)
       if (h === 3 && q.hints.length === 3)
         buttons.forEach((b, i) => (b.lastChild.innerHTML = boxes(opts[i])))
-      $('#help').textContent = h === 1 ? '図を見る' : '考え方を見る'
+      $('#help').innerHTML = ruby(h === 1 ? '図《ず》を見《み》る' : '考《かんが》え方《かた》を見《み》る')
       if (h === q.hints.length) $('#help').remove()
     }
 }
@@ -444,9 +448,9 @@ function chunks(s, stage = 0, at = -1, render = ruby) {
     )
     .join('')
 }
-function readPage(title, html, button, ms, next) {
+function readPage(title, html, button, ms, next, guide = '') {
   frame(
-    `<h2>${title}</h2><div class="passage">${html}</div><div class="note" id="wait" role="status"></div><button class="primary" id="read">${button}</button>`,
+    `<h2>${title}</h2>${guide}<div class="passage">${html}</div><div class="note" id="wait" role="status"></div><button class="primary" id="read">${button}</button>`,
   )
   const b = $('#read')
   waitFor(ms, [b])
@@ -461,9 +465,9 @@ function readChunks(s, next, i = 0) {
     stage = state.breakStage,
     last = stage === 2 || i === parts.length - 1
   readPage(
-    '声に 出して 読もう',
+    '声《こえ》に 出《だ》して 読《よ》もう',
     chunks(s, stage, i),
-    last ? '読めた' : 'つぎの かたまり',
+    last ? '読《よ》めた' : 'つぎの かたまり',
     stage === 2 ? sentenceDelay(s) : Math.max(300, size(parts[i]) * 100),
     last ? next : () => readChunks(s, next, i + 1),
   )
@@ -481,19 +485,19 @@ function sentenceTask({ type, x }) {
     parts = text.split('／')
   if (type === 'whichBreak')
     return {
-      title: '読みやすい 区切りは どれ？',
+      title: '読《よ》みやすい 区切《くぎ》りは どれ？',
       answer: text,
       wrong: x.wrongBreaks,
       format: (s) => chunks(s),
       hints: [
-        '声に 出して 読もう。ことばの とちゅうで 切れて いないかな。',
+        '声《こえ》に 出《だ》して 読《よ》もう。ことばの とちゅうで 切《き》れて いないかな。',
         ruby(parts[x.cue]) + ' で ひとかたまり。',
       ],
       help: () => [
         {
           title: 'さいしょの かたまりは どれ？',
           body:
-            '「が」「を」「に」などは、前の ことばと いっしょだよ。<p class="passage">' +
+            '「が」「を」「に」などは、前《まえ》の ことばと いっしょだよ。<p class="passage">' +
             chunks(text, 2) +
             '</p>',
           answer: parts[0],
@@ -514,7 +518,7 @@ function sentenceTask({ type, x }) {
       format: ruby,
       explain: chunks(text),
       hints: [
-        '前の かたまりを もういちど 読もう。',
+        '前《まえ》の かたまりを もういちど 読《よ》もう。',
         () => {
           for (const b of document.querySelectorAll('.choice'))
             if (b.lastChild.innerHTML === ruby(n.wrong[0]))
@@ -537,7 +541,7 @@ function sentenceTask({ type, x }) {
       {
         read: (go) =>
           readPage(
-            'もういちど 読もう',
+            'もういちど 読《よ》もう',
             chunks(text, state.breakStage),
             'わかった',
             sentenceDelay(text),
@@ -548,6 +552,9 @@ function sentenceTask({ type, x }) {
   }
 }
 
+function sceneLabel(story, scene) {
+  return `${story.scenes.indexOf(scene) + 1}場面《ばめん》め ／ 全《ぜん》${story.totalScenes}場面《ばめん》`
+}
 function chooseStory() {
   const stories = material.stories.filter((x) => !x.retired)
   const dict = catalog(stories, wordKey),
@@ -572,7 +579,7 @@ function chooseStory() {
     .sort((a, b) => b.last.localeCompare(a.last))
   const visible = entries.filter((e, i) => i < 3 || e.last)
   show(
-    '<h1>お話を えらぼう</h1>' +
+    '<h1>お話《はなし》を えらぼう</h1>' +
       visible
         .map(
           ({ story, scene, last, finished }, i) =>
@@ -580,15 +587,15 @@ function chooseStory() {
     <p class="note">${ruby(story.credit)}</p>
     ${
       scene
-        ? `<p>${story.scenes.indexOf(scene) + 1}場面め ／ 全${story.totalScenes}場面</p>
+        ? `<p>${sceneLabel(story, scene)}</p>
     <p>${ruby(scene.recap || story.talk)}</p>
-    <button class="primary" data-book="${i}">${last ? 'つづきを 読む' : 'はじめる'} →</button>`
+    <button class="primary" data-book="${i}">${last ? 'つづきを 読《よ》む' : 'はじめる'} →</button>`
         : 'つづきは じゅんびちゅう'
     }</section>`,
         )
         .join('') +
       (review
-        ? '<section><h2>もういちど 練習</h2><button id="again">読んだ 場面で 練習する →</button></section>'
+        ? '<section><h2>もういちど 練習《れんしゅう》</h2><button id="again">読《よ》んだ 場面《ばめん》で 練習《れんしゅう》する →</button></section>'
         : '') +
       '<button id="back" class="text-button">ホームへ</button>',
   )
@@ -609,10 +616,12 @@ function wordTask({ x, source, type }) {
   const y = reading(x.word),
     p = x.part
   return {
-    title: 'なんて 読むかな？',
+    title: run.story.scenes.includes(source)
+      ? 'この お話《はなし》では、どう 読《よ》む？'
+      : 'べつの お話《はなし》の ふくしゅうだよ。どう 読《よ》む？',
     body:
       '<p class="note">' +
-      (type === 'wordPreview' ? 'これから 出会う ことば' : 'ことばの 練習') +
+      (type === 'wordPreview' ? 'これから 出《で》会《あ》う ことば' : 'ことばの 練習《れんしゅう》') +
       '</p>' +
       big(plain(x.word)) +
       '<p>' +
@@ -620,7 +629,7 @@ function wordTask({ x, source, type }) {
       '</p>',
     answer: y,
     wrong: x.wrong,
-    hints: [x.meaning, dots(y), 'はじめの 音は「' + beats(y)[0] + '」'],
+    hints: [x.meaning, dots(y), 'はじめの 音《おと》は「' + beats(y)[0] + '」'],
     explain: ruby(x.word) + '　' + x.meaning,
     help: () => [
       {
@@ -640,14 +649,14 @@ function wordTask({ x, source, type }) {
             title:
               '「' +
               plain(x.word) +
-              '」の 中では、「' +
+              '」の 中《なか》では、「' +
               p.text +
-              '」を どう 読む？',
+              '」を どう 読《よ》む？',
             answer: p.yomi,
             wrong: p.wrong,
           }
         : {
-            title: '声に 出して たたこう',
+            title: '声《こえ》に 出《だ》して たたこう',
             body: big(ruby(x.word)),
             answer: beats(y).length,
             explain: boxes(y),
@@ -696,13 +705,17 @@ function readStory(step, i = 0) {
           '</p>',
       )
       .join('')
-    return { output, refs: parts[i].refs }
+    const refs = parts[i].refs
+    const canLookUp = state.settings.ruby === 'tap' &&
+      refs.some(({ key }) => !run.looked.has(key))
+    return { output, refs, canLookUp }
   }
   const view = draw()
   readPage(
-    ruby(run.story.title),
+    ruby(run.story.title) +
+      '<span class="scene">' + sceneLabel(run.story, run.scene) + '</span>',
     view.output + '<div id="notice" class="note" role="status"></div>',
-    last ? '読めた' : 'つぎの 文へ',
+    last ? '読《よ》めた' : 'つぎの 文《ぶん》へ',
     sentenceDelay(lines[i]),
     () => {
       if (last) {
@@ -710,6 +723,9 @@ function readStory(step, i = 0) {
         nextStep()
       } else readStory(step, i + 1)
     },
+    view.canLookUp
+      ? '<p class="guide">読《よ》めない 字《じ》は、おして たしかめよう</p>'
+      : '',
   )
   $('.passage').onclick = (e) => {
     const b = e.target.closest('[data-lookup]')
@@ -722,9 +738,10 @@ function readStory(step, i = 0) {
     save()
     const updated = draw()
     view.refs = updated.refs
+    if (!updated.canLookUp) $('.guide')?.remove()
     $('.passage').innerHTML =
       updated.output +
-      '<div id="notice" class="note" role="status">止まって しらべられたね</div>'
+      ruby('<div id="notice" class="note" role="status">止《と》まって しらべられたね</div>')
     $('#read').focus({ preventScroll: true })
   }
 }
@@ -739,14 +756,14 @@ function storyQuestion(step) {
       for (const p of document.querySelectorAll('[data-evidence]'))
         p.className = 'current'
     return highlight
-      ? 'しるしの ところを 読もう。'
-      : 'どの文に 書いて あったかな。'
+      ? 'しるしの ところを 読《よ》もう。'
+      : 'どの文《ぶん》に 書《か》いて あったかな。'
   }
   return {
     ...fromQuestion(q),
     delay: 1500,
     body:
-      '<details id="passages"><summary>本文を 見る</summary>' +
+      '<details id="passages"><summary>本文《ほんぶん》を 見《み》る</summary>' +
       blocks
         .map((block, b) =>
           block
@@ -777,9 +794,9 @@ function storyQuestion(step) {
           step.reread = true
           function again(i) {
             readPage(
-              'ここを 読みなおそう',
+              'ここを 読《よ》みなおそう',
               chunks(lines[i], state.breakStage),
-              i === lines.length - 1 ? 'わかった' : 'つぎの 文へ',
+              i === lines.length - 1 ? 'わかった' : 'つぎの 文《ぶん》へ',
               sentenceDelay(lines[i]),
               i === lines.length - 1 ? go : () => again(i + 1),
             )
@@ -793,7 +810,7 @@ function storyQuestion(step) {
 function confirmText(step) {
   const q = {
     ...confirmation(run.scene, step.x.confirm),
-    title: 'たしかめ　どの文に 書いてあるかな？',
+    title: 'たしかめ　どの文《ぶん》に 書《か》いてあるかな？',
     body: ruby(step.x.q),
     format: ruby,
     delay: 1500,
@@ -802,7 +819,7 @@ function confirmText(step) {
     step.confirmed = answer === q.answer
     commitStep(step)
     message(
-      step.confirmed ? 'そう、そのとおり！' : 'ここに 書いてあるよ',
+      step.confirmed ? 'そう、そのとおり！' : 'ここに 書《か》いてあるよ',
       solution(q),
       nextStep,
       true,

@@ -6,7 +6,6 @@ const url = require('node:url').pathToFileURL(
 ;(async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || '/usr/bin/chromium',
-    args: ['--no-sandbox'],
   })
   try {
     const p = await browser.newPage({
@@ -34,7 +33,7 @@ const url = require('node:url').pathToFileURL(
     assert.equal(await p.textContent('#dots'), '○')
     await p.focus('#help')
     await p.keyboard.press('Enter')
-    assert.equal(await p.textContent('#help'), '図を見る')
+    assert.deepEqual(await p.locator('#help rt').allTextContents(), ['ず', 'み'])
     await p.reload()
     assert.equal(await p.evaluate(() => state.collection.pendingLevel), null)
     await p.evaluate(() => begin(1, [{ type: 'pick', x: material.words[0] }]))
@@ -46,15 +45,23 @@ const url = require('node:url').pathToFileURL(
     await p.tap('#exit')
     await p.tap('[data-level="3"]')
     await p.tap('[data-book]')
-    assert.equal(await p.locator('rt').count(), 0)
+    assert.deepEqual(await p.locator('h2 rt').allTextContents(), ['はなし', 'よ'])
+    assert.equal(await p.locator('#body p:not(.note) rt').count(), 0)
+    assert.match(await p.textContent('h2'), /この お話/)
+    assert.ok(await p.isVisible('.primary rt'))
+    if (process.env.YOMI_SHOTS)
+      await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/word.png' })
     await p.evaluate(() => {
       run.index = 5
       nextStep()
     })
     assert.ok(await p.isDisabled('#read'))
+    assert.ok(await p.isVisible('.guide'))
+    assert.match(await p.textContent('.scene'), /1場面.*全.*3場面/)
     await p.locator('[data-lookup]').first().tap()
     assert.equal(await p.evaluate(() => state.collection.lookups), 1)
-    await p.screenshot({ path: '/tmp/read.png' })
+    if (process.env.YOMI_SHOTS)
+      await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/read.png' })
     await p.evaluate(() => {
       run.index = 9
       nextStep()

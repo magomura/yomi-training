@@ -1,7 +1,7 @@
 'use strict'
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
-const { plain, reading, size, beats, wordKey } = require('../text')
+const { plain, reading, size, beats, wordKey, rubyPattern } = require('../text')
 const unique = (xs) => assert(new Set(xs).size === xs.length, '重複 ' + xs)
 const range = (i, min, max) =>
   assert(Number.isInteger(i) && i >= min && i <= max, '範囲外 ' + i)
@@ -70,7 +70,27 @@ function sounds(w) {
     assert(w.tags.includes(x.focus) && match(x.focus, x.target), w.kana)
   }
 }
-function validate({ manifest, words, splits, sentences, stories }) {
+// 一字のルビは完全一致。熟語の一括ルビは位置の矛盾だけを拒否し、境界は人が確認する。
+function checkPart(word, { text, yomi }, report) {
+  assert(typeof text === 'string' && /^\p{Script=Han}$/u.test(text), word)
+  kana(yomi)
+  let uncertain = false
+  for (const [, a, b, c, d] of word.matchAll(rubyPattern)) {
+    const base = a || c, sound = b || d
+    const chars = Array.from(base)
+    if (base === text && sound === yomi) return
+    if (base === text || !sound.includes(yomi)) continue
+    for (const [i, char] of chars.entries()) {
+      if (char !== text) continue
+      if (i === 0 && !sound.startsWith(yomi)) continue
+      if (i === chars.length - 1 && !sound.endsWith(yomi)) continue
+      uncertain = true
+    }
+  }
+  assert(uncertain, word + ' と part が不一致 ' + text + '＝' + yomi)
+  report(word + ' の ' + text + '＝' + yomi)
+}
+function validate({ manifest, words, splits, sentences, stories }, report = console.warn) {
   unique(
     [
       ...words,
@@ -174,9 +194,9 @@ function validate({ manifest, words, splits, sentences, stories }) {
         w.wrong.forEach(kana)
         if (w.part) {
           const p = w.part
-          assert(base.includes(p.text) && reading(w.word).includes(p.yomi))
+          checkPart(w.word, p, (msg) => report('要確認 ' + scene.id + ' ' + msg))
           three([p.yomi, ...p.wrong])
-          ;[p.yomi, ...p.wrong].forEach(kana)
+          p.wrong.forEach(kana)
         }
       }
       function refs(arr) {
@@ -240,4 +260,4 @@ if (require.main === module) {
     d.stories.map((x) => x.scenes.map((s) => s.id)),
   )
 }
-module.exports = { load, validate, generate }
+module.exports = { load, validate, generate, checkPart }

@@ -83,3 +83,21 @@ test('E3 E5 E17', () => {
     a.equal(s.breakStage, stage)
   }
 })
+
+test('E-23 E-28 partial work records steps only, recommendations never regress', () => {
+  const s = fresh()
+  s.recommended = 3
+  s.levelDone[1] = 2
+  const run = { level: 1, index: 0, correct: 0, graded: 0 }
+  const before = structuredClone(s)
+  for (const step of soundsPlan(s, d, rng)) {
+    settle(s, run, step, '2026-12-16')
+    a.equal(s.recommended, 3)
+    a.equal(s.total, run.index)
+    if (run.index < 10)
+      for (const k of ['collection', 'tickets', 'game', 'levelDone', 'recent'])
+        a.deepEqual(s[k], before[k])
+  }
+  a.equal(s.levelDone[1], 3)
+  a.equal(s.collection.completed, 1)
+})
