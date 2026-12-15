@@ -8,8 +8,8 @@
       "emoji": "🎫",
       "clue": "でんしゃに のる とき、えきで かう もの",
       "wrong": [
-        { "text": "きつぷ", "focus": "sokuon" },
-        { "text": "きぷ", "focus": "sokuon" }
+        { "text": "きつぷ", "focus": "sokuon", "target": 1 },
+        { "text": "きぷ", "focus": "sokuon", "target": 1 }
       ]
     },
     {
@@ -18,8 +18,8 @@
       "tags": ["sokuon"],
       "clue": "つちの なかで、きを ささえて いる ところ",
       "wrong": [
-        { "text": "ねつこ", "focus": "sokuon" },
-        { "text": "ねこ", "focus": "sokuon" }
+        { "text": "ねつこ", "focus": "sokuon", "target": 1 },
+        { "text": "ねこ", "focus": "sokuon", "target": 1 }
       ]
     },
     {
@@ -28,8 +28,8 @@
       "tags": ["youon"],
       "clue": "みせに かいものに くる ひと",
       "wrong": [
-        { "text": "きやく", "focus": "youon" },
-        { "text": "きく", "focus": "youon" }
+        { "text": "きやく", "focus": "youon", "target": 0 },
+        { "text": "きく", "focus": "youon", "target": 0 }
       ]
     },
     {
@@ -39,8 +39,8 @@
       "emoji": "🚃",
       "clue": "せんろの うえを はしる のりもの",
       "wrong": [
-        { "text": "でんしや", "focus": "youon" },
-        { "text": "でんさ", "focus": "youon" }
+        { "text": "でんしや", "focus": "youon", "target": 2 },
+        { "text": "でんさ", "focus": "youon", "target": 2 }
       ]
     },
     {
@@ -50,8 +50,8 @@
       "emoji": "🧊",
       "clue": "みずが ひえて、かたく なった もの",
       "wrong": [
-        { "text": "こり", "focus": "chouon" },
-        { "text": "こうり", "focus": "chouon" }
+        { "text": "こり", "focus": "chouon", "target": 1 },
+        { "text": "こうり", "focus": "chouon", "target": 1 }
       ]
     },
     {
@@ -61,8 +61,8 @@
       "emoji": "🚀",
       "clue": "うちゅうへ とんで いく のりもの",
       "wrong": [
-        { "text": "ロケツト", "focus": "sokuon" },
-        { "text": "ロケト", "focus": "sokuon" }
+        { "text": "ロケツト", "focus": "sokuon", "target": 2 },
+        { "text": "ロケト", "focus": "sokuon", "target": 2 }
       ]
     },
     {
@@ -72,8 +72,8 @@
       "emoji": "🥒",
       "clue": "みどりいろの ながい やさい",
       "wrong": [
-        { "text": "きゆうり", "focus": "youon" },
-        { "text": "きゅり", "focus": "chouon" }
+        { "text": "きゆうり", "focus": "youon", "target": 0 },
+        { "text": "きゅり", "focus": "chouon", "target": 1 }
       ]
     },
     {
@@ -82,8 +82,8 @@
       "tags": ["youon", "sokuon"],
       "clue": "でかける こと。たびの はじまり",
       "wrong": [
-        { "text": "しゆっぱつ", "focus": "youon" },
-        { "text": "しゅぱつ", "focus": "sokuon" }
+        { "text": "しゆっぱつ", "focus": "youon", "target": 0 },
+        { "text": "しゅぱつ", "focus": "sokuon", "target": 1 }
       ]
     },
     {
@@ -92,8 +92,19 @@
       "tags": ["youon", "sokuon"],
       "clue": "とんで きた ボールを、てで とる こと",
       "wrong": [
-        { "text": "キヤッチ", "focus": "youon" },
-        { "text": "キャチ", "focus": "sokuon" }
+        { "text": "キヤッチ", "focus": "youon", "target": 0 },
+        { "text": "キャチ", "focus": "sokuon", "target": 1 }
+      ]
+    },
+    {
+      "id": "w-keeki",
+      "kana": "ケーキ",
+      "tags": ["chouon"],
+      "emoji": "🍰",
+      "clue": "たんじょうびに たべる、あまい おかし",
+      "wrong": [
+        { "text": "ケキ", "focus": "chouon", "target": 1 },
+        { "text": "ケエキ", "focus": "chouon", "target": 1 }
       ]
     }
   ],

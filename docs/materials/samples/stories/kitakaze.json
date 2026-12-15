@@ -7,6 +7,7 @@
     "credit": "イソップの 話《はなし》を もとに した 再話《さいわ》です。文《ぶん》は、よみトレの ために 新《あたら》しく 書《か》きました。",
     "source": null,
     "talk": "きみなら、旅人《たびびと》の コートを どうやって ぬがせる？",
+    "totalScenes": 3,
     "scenes": [
       {
         "id": "kitakaze-1",
@@ -67,14 +68,29 @@
             "q": "旅人《たびびと》は、なにを 着《き》て いますか。",
             "choices": ["あつい コート", "うすい シャツ", "ながい マント"],
             "answer": 0,
-            "evidence": [{ "block": 1, "sentence": 1 }]
+            "evidence": [{ "block": 1, "sentence": 1 }],
+            "confirm": {
+              "answer": [{ "block": 1, "sentence": 1 }],
+              "wrong": [
+                [{ "block": 0, "sentence": 0 }],
+                [{ "block": 1, "sentence": 0 }]
+              ]
+            }
           },
           {
-            "kind": "order",
-            "q": "旅人《たびびと》が 来《き》た あと、先《さき》に いきを すいこんだのは、だれですか。",
-            "choices": ["北風《きたかぜ》", "太陽《たいよう》", "旅人《たびびと》"],
+            "kind": "refer",
+            "q": "「ふたりは、そう きめました。」と あります。ふたりは、なにを きめましたか。",
+            "choices": ["コートを ぬがせた ほうが かち", "コートを ふきとばした ほうが かち", "先《さき》に 道《みち》を 歩《ある》いた ほうが かち"],
             "answer": 0,
-            "evidence": [{ "block": 2, "sentence": 2 }]
+            "evidence": [{ "block": 2, "sentence": 0 }, { "block": 2, "sentence": 1 }],
+            "confirm": {
+              "q": "「そう」の なかみが 書《か》いて ある 文《ぶん》は どれ？",
+              "answer": [{ "block": 2, "sentence": 0 }],
+              "wrong": [
+                [{ "block": 0, "sentence": 1 }],
+                [{ "block": 2, "sentence": 2 }]
+              ]
+            }
           }
         ]
       }
