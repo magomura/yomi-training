@@ -51,10 +51,14 @@ test('D-9 part matches the annotated character, flag ambiguous boundaries', () =
   const { checkPart } = require('../tools/import')
   const d = load(), notes = []
   validate(d, (note) => notes.push(note))
-  a.ok(notes.some((note) => note.includes('kitakaze-1') && note.includes('北＝きた')))
+  validate(load('docs/materials'), (note) => notes.push(note))
+  a.deepEqual(notes, [])
+  checkPart('北風《きたかぜ》', { text: '風', yomi: 'かぜ' }, (note) => notes.push(note))
+  a.deepEqual(notes, ['北風《きたかぜ》 の 風＝かぜ'])
   d.stories[0].scenes[0].words[0].part.yomi = 'かぜ'
   a.throws(() => validate(d), /不一致/)
   for (const [word, text, yomi] of [
+    ['北風《きたかぜ》', '北', 'きたかぜ'],
     ['両手《りょうて》', '手', 'りょう'], ['行《い》き先《さき》', '先', 'い'],
     ['走《はし》って', '走', 'は'], ['走《はし》って', 'っ', 'っ'],
   ]) a.throws(() => checkPart(word, { text, yomi }, a.fail))

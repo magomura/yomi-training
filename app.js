@@ -33,7 +33,7 @@ function home() {
     [],
     ['きっぷ', 'きゅうり', 'ケーキ'],
     ['大《おお》きな', '船《ふね》が', '出《で》ました。'],
-    ['北風《きたかぜ》', '太陽《たいよう》', '旅人《たびびと》'],
+    ['ことば', 'おはなし', 'たしかめ'],
   ]
   show(`<div class="hero">
   <svg viewBox="0 0 180 144" aria-hidden="true">
@@ -284,7 +284,7 @@ function mainTask(step) {
       commitStep(step)
       message(
         ok ? '○ せいかい！' : 'いっしょに 考《かんが》えよう',
-        solution(task),
+        solution(task, !ok),
         nextStep,
         true,
       )
@@ -292,12 +292,13 @@ function mainTask(step) {
     step.misses ? 'もういちど やってみよう' : '',
   )
 }
-function solution(q) {
+function solution(q, missed = false) {
   return (
     '<strong>' +
     (q.format ? q.format(q.answer) : q.answer) +
     (typeof q.answer === 'number' ? ' つ' : '') +
     '</strong><div>' +
+    (missed && q.readingNote ? q.readingNote + '<br>' : '') +
     (q.explain || '') +
     '</div>'
   )
@@ -613,10 +614,19 @@ function chooseStory() {
   if (review) $('#again').onclick = () => play(review, true)
 }
 function wordTask({ x, source, type }) {
+  // 全作品の辞書は掲載順。復習の用例と補助問題は今の作品を優先する。
+  const local = type === 'wordReview'
+    ? catalog([run.story], wordKey).get(wordKey(x))
+    : null
+  const inStory = type === 'wordPreview' || Boolean(local)
+  if (local) {
+    x = local.x
+    source = local.source
+  }
   const y = reading(x.word),
     p = x.part
   return {
-    title: run.story.scenes.includes(source)
+    title: inStory
       ? 'この お話《はなし》では、どう 読《よ》む？'
       : 'べつの お話《はなし》の ふくしゅうだよ。どう 読《よ》む？',
     body:
@@ -630,6 +640,8 @@ function wordTask({ x, source, type }) {
     answer: y,
     wrong: x.wrong,
     hints: [x.meaning, dots(y), 'はじめの 音《おと》は「' + beats(y)[0] + '」'],
+    readingNote: (inStory ? 'この お話《はなし》では' : '') +
+      '『' + y + '』と 読《よ》むよ。',
     explain: ruby(x.word) + '　' + x.meaning,
     help: () => [
       {

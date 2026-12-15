@@ -1,4 +1,4 @@
-const { chromium } = require('playwright')
+const launch = require('./launch.cjs')
 const assert = require('node:assert/strict')
 const url = require('node:url').pathToFileURL(process.cwd() + '/index.html').href
 
@@ -61,13 +61,17 @@ async function keyboard(p) {
 }
 
 ;(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' })
+  const browser = await launch()
   try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 880 } })
     const errors = []
     p.on('pageerror', (e) => errors.push(e))
     await p.goto(url)
     await questions(p)
+    const isolated = await browser.newPage()
+    await isolated.goto(url)
+    await reviewContext(isolated)
+    await isolated.close()
     await p.reload()
     await keyboard(p)
     await lookups(p)
@@ -118,7 +122,7 @@ async function questions(p) {
             throw Error('たしかめ')
         }
         for (const x of [...scene.words, ...scene.spare]) {
-          const q = wordTask({ x, source: scene })
+          const q = wordTask({ x, source: scene, type: 'wordPreview' })
           check(q)
           const [meaning, part] = q.help()
           check(meaning)
@@ -131,9 +135,7 @@ async function questions(p) {
               throw Error('E-18 part')
           } else if (part.answer !== beats(reading(x.word)).length)
             throw Error('E-18 beats')
-          const other = wordTask({ x, source: { id: 'test-other' }, type: 'wordReview' })
-          if (!other.title.includes('べつの') || !q.title.includes('この お話'))
-            throw Error('YR-08')
+          if (!q.title.includes('この お話')) throw Error('YR-08')
         }
       }
     }
@@ -173,4 +175,67 @@ async function lookups(p) {
     assert.equal(await p.evaluate(() => state.words['山|やま']), undefined)
   }
   console.log('E-13 U-34 YR-04 YR-05 PASS')
+}
+
+// CR9-2/3: the first catalog entry belongs to a different story.
+async function reviewContext(p) {
+  await p.evaluate(() => {
+    const first = { word: '旅人《たびびと》', phrase: '旅人が あるく',
+      meaning: 'たびを する ひと', wrong: ['たびひと', 'りょじん'] }
+    const local = { ...first, phrase: '旅人が ふねに のる', meaning: 'たびの とちゅうの ひと' }
+    const scene = (id, spare) => ({
+      id, spare, words: [{ meaning: 'みず', word: '水《みず》' }, { meaning: 'そら', word: '空《そら》' }],
+    })
+    const source = scene('test-first', [first])
+    const current = scene('test-current', [])
+    const later = scene('test-later', [local])
+    const story = { id: 'test-book', scenes: [current, later] }
+    const dict = catalog([{ id: 'test-other', scenes: [source] }, story], wordKey)
+    const entry = dict.get(wordKey(first))
+    if (entry.source !== source) throw Error('unexpected catalog order')
+    run = { story, scene: current }
+    const review = { ...entry, type: 'wordReview' }
+    const q = wordTask(review)
+    if (!q.title.includes('この お話') || !q.body.includes(local.phrase) ||
+        q.hints[0] !== local.meaning || q.help()[0].answer !== local.meaning)
+      throw Error('CR9-2 shared word')
+    run.story = { id: 'test-elsewhere', scenes: [current] }
+    const other = wordTask(review)
+    if (!other.title.includes('べつの') || !other.body.includes(first.phrase) ||
+        other.readingNote.includes('この お話')) throw Error('CR9-2 unrelated word')
+  })
+  // Exercise two actual wrong submissions with the support steps between them.
+  for (const type of ['wordPreview', 'wordReview']) {
+    await p.evaluate((type) => {
+      const story = material.stories[0], scene = story.scenes[0]
+      const x = scene.words.find((w) => w.part)
+      const step = { type, x, source: scene, key: wordKey(x) }
+      run = { story, scene, steps: [step], index: 0, level: 3, correct: 0, graded: 0 }
+      mainTask(step)
+    }, type)
+    const [wrong, meaning, part, answer] = await p.evaluate(() => {
+      const x = run.steps[0].x
+      return [x.wrong[0], x.meaning, x.part.yomi, reading(x.word)]
+    })
+    const submit = async (value) => {
+      await p.waitForSelector('.choice:enabled')
+      await p.getByText(value, { exact: true }).click()
+      await p.click('.primary')
+    }
+    await submit(wrong)
+    assert.doesNotMatch(await p.textContent('.feedback'), /と 読/)
+    await p.click('.primary')
+    for (const value of [meaning, part]) {
+      await submit(value)
+      await p.click('.primary')
+    }
+    await submit(wrong)
+    const note = await p.evaluate(() => {
+      const copy = $('.feedback').cloneNode(true)
+      copy.querySelectorAll('rt').forEach((rt) => rt.remove())
+      return copy.textContent
+    })
+    assert.ok(note.includes('この お話では『' + answer + '』と 読むよ。'), note)
+  }
+  console.log('CR9-2 CR9-3 PASS')
 }

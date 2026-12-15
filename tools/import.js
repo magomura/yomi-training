@@ -70,6 +70,8 @@ function sounds(w) {
     assert(w.tags.includes(x.focus) && match(x.focus, x.target), w.kana)
   }
 }
+const confirmedParts = require('./confirmed-parts.json')
+
 // 一字のルビは完全一致。熟語の一括ルビは位置の矛盾だけを拒否し、境界は人が確認する。
 function checkPart(word, { text, yomi }, report) {
   assert(typeof text === 'string' && /^\p{Script=Han}$/u.test(text), word)
@@ -79,7 +81,7 @@ function checkPart(word, { text, yomi }, report) {
     const base = a || c, sound = b || d
     const chars = Array.from(base)
     if (base === text && sound === yomi) return
-    if (base === text || !sound.includes(yomi)) continue
+    if (base === text || sound === yomi || !sound.includes(yomi)) continue
     for (const [i, char] of chars.entries()) {
       if (char !== text) continue
       if (i === 0 && !sound.startsWith(yomi)) continue
@@ -88,7 +90,8 @@ function checkPart(word, { text, yomi }, report) {
     }
   }
   assert(uncertain, word + ' と part が不一致 ' + text + '＝' + yomi)
-  report(word + ' の ' + text + '＝' + yomi)
+  if (!confirmedParts.some(([w, t, y]) => w === word && t === text && y === yomi))
+    report(word + ' の ' + text + '＝' + yomi)
 }
 function validate({ manifest, words, splits, sentences, stories }, report = console.warn) {
   unique(

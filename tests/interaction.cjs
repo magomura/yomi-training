@@ -1,12 +1,10 @@
-const { chromium } = require('playwright')
+const launch = require('./launch.cjs')
 const assert = require('node:assert/strict')
 const url = require('node:url').pathToFileURL(
   process.cwd() + '/index.html',
 ).href
 ;(async () => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || '/usr/bin/chromium',
-  })
+  const browser = await launch()
   try {
     const p = await browser.newPage({
       viewport: { width: 390, height: 844 },

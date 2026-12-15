@@ -1,12 +1,10 @@
-const { chromium } = require('playwright')
+const launch = require('./launch.cjs')
 const assert = require('node:assert/strict')
 const url = require('node:url').pathToFileURL(
   process.cwd() + '/index.html',
 ).href
 ;(async () => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || '/usr/bin/chromium',
-  })
+  const browser = await launch()
   try {
     for (const width of [390, 1280, 320]) {
       const p = await browser.newPage({ viewport: { width, height: 880 } })
@@ -31,6 +29,18 @@ const url = require('node:url').pathToFileURL(
       assert.equal(layout.blue, 'rgb(229, 238, 246)')
       assert.equal(new Set(layout.row).size, 1)
       assert.deepEqual(layout.readings, ['きょう', 'はなし', 'で', 'あ'])
+      const leaked = await p.evaluate(() => {
+        state.recommended = 3
+        home()
+        const answers = new Set(material.stories.flatMap((story) =>
+          story.scenes.flatMap((scene) =>
+            [...scene.words, ...scene.spare].map((x) => reading(x.word)))))
+        return [...document.querySelectorAll('.tag, .tag rt')]
+          .map((el) => el.textContent).filter((t) => answers.has(t))
+      })
+      assert.deepEqual(leaked, [])
+      if (process.env.YOMI_SHOTS)
+        await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/level3-' + width + '.png' })
       await p.reload()
       await p.evaluate(() => {
         state.settings.ruby = 'tap'
