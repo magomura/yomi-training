@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "words": [
+    {
+      "id": "w-kippu",
+      "kana": "きっぷ",
+      "tags": ["sokuon"],
+      "emoji": "🎫",
+      "clue": "でんしゃに のる とき、えきで かう もの",
+      "wrong": [
+        { "text": "きつぷ", "focus": "sokuon" },
+        { "text": "きぷ", "focus": "sokuon" }
+      ]
+    },
+    {
+      "id": "w-nekko",
+      "kana": "ねっこ",
+      "tags": ["sokuon"],
+      "clue": "つちの なかで、きを ささえて いる ところ",
+      "wrong": [
+        { "text": "ねつこ", "focus": "sokuon" },
+        { "text": "ねこ", "focus": "sokuon" }
+      ]
+    },
+    {
+      "id": "w-kyaku",
+      "kana": "きゃく",
+      "tags": ["youon"],
+      "clue": "みせに かいものに くる ひと",
+      "wrong": [
+        { "text": "きやく", "focus": "youon" },
+        { "text": "きく", "focus": "youon" }
+      ]
+    },
+    {
+      "id": "w-densha",
+      "kana": "でんしゃ",
+      "tags": ["youon"],
+      "emoji": "🚃",
+      "clue": "せんろの うえを はしる のりもの",
+      "wrong": [
+        { "text": "でんしや", "focus": "youon" },
+        { "text": "でんさ", "focus": "youon" }
+      ]
+    },
+    {
+      "id": "w-koori",
+      "kana": "こおり",
+      "tags": ["chouon"],
+      "emoji": "🧊",
+      "clue": "みずが ひえて、かたく なった もの",
+      "wrong": [
+        { "text": "こり", "focus": "chouon" },
+        { "text": "こうり", "focus": "chouon" }
+      ]
+    },
+    {
+      "id": "w-roketto",
+      "kana": "ロケット",
+      "tags": ["sokuon"],
+      "emoji": "🚀",
+      "clue": "うちゅうへ とんで いく のりもの",
+      "wrong": [
+        { "text": "ロケツト", "focus": "sokuon" },
+        { "text": "ロケト", "focus": "sokuon" }
+      ]
+    },
+    {
+      "id": "w-kyuuri",
+      "kana": "きゅうり",
+      "tags": ["youon", "chouon"],
+      "emoji": "🥒",
+      "clue": "みどりいろの ながい やさい",
+      "wrong": [
+        { "text": "きゆうり", "focus": "youon" },
+        { "text": "きゅり", "focus": "chouon" }
+      ]
+    },
+    {
+      "id": "w-shuppatsu",
+      "kana": "しゅっぱつ",
+      "tags": ["youon", "sokuon"],
+      "clue": "でかける こと。たびの はじまり",
+      "wrong": [
+        { "text": "しゆっぱつ", "focus": "youon" },
+        { "text": "しゅぱつ", "focus": "sokuon" }
+      ]
+    },
+    {
+      "id": "w-kyacchi",
+      "kana": "キャッチ",
+      "tags": ["youon", "sokuon"],
+      "clue": "とんで きた ボールを、てで とる こと",
+      "wrong": [
+        { "text": "キヤッチ", "focus": "youon" },
+        { "text": "キャチ", "focus": "sokuon" }
+      ]
+    }
+  ],
+  "splits": [
+    {
+      "id": "s-001",
+      "words": ["w-kippu", "w-densha", "w-shuppatsu"],
+      "wrong": [
+        ["きっ", "ぷでん", "しゃしゅっぱつ"],
+        ["きっぷで", "んしゃ", "しゅっぱつ"]
+      ],
+      "firstWrong": ["きっ", "きっぷで"]
+    },
+    {
+      "id": "s-002",
+      "words": ["w-nekko", "w-koori", "w-kyaku"],
+      "wrong": [
+        ["ねっ", "ここおり", "きゃく"],
+        ["ねっここ", "おりきゃ", "く"]
+      ],
+      "firstWrong": ["ねっ", "ねっここ"]
+    }
+  ]
+}

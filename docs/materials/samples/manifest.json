@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "revision": "2026-12-15",
+  "sample": true,
+  "words": "words.json",
+  "sentences": "sentences.json",
+  "stories": ["kitakaze"]
+}
