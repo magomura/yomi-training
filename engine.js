@@ -1,237 +1,424 @@
 'use strict'
-function fresh(){
-  return (
-{
-  version: 1,
+function fresh() {
+  return {
+    version: 1,
 
-  // 全体の記録（かずトレと同じ考え方）
-  total: 0,                  // 決着した本ステップの数（readBlock を含む）
-  graded: 0,                 // そのうち、正誤をつけたステップの数
-  correct: 0,                // 初回正解の数
-  lastStudyDate: null,       // 'YYYY-MM-DD'（端末の日付）
-  days: {},                  // { 'YYYY-MM-DD': その日に決着したステップ数 }
-  studyDays: 0,              // 取り組んだ日の通算（とぎれても減らない）
+    // 全体の記録（かずトレと同じ考え方）
+    total: 0, // 決着した本ステップの数（readBlock を含む）
+    graded: 0, // そのうち、正誤をつけたステップの数
+    correct: 0, // 初回正解の数
+    lastStudyDate: null, // 'YYYY-MM-DD'（端末の日付）
+    days: {}, // { 'YYYY-MM-DD': その日に決着したステップ数 }
+    studyDays: 0, // 取り組んだ日の通算（とぎれても減らない）
 
-  // 種類ごとの記録（9種類とも同じ形）
-  types: {
-    beat:        { total: 0, correct: 0, misses: 0, last5: [] },
-    pick:        { total: 0, correct: 0, misses: 0, last5: [] },
-    split:       { total: 0, correct: 0, misses: 0, last5: [] },
-    whichBreak:  { total: 0, correct: 0, misses: 0, last5: [] },
-    nextChunk:   { total: 0, correct: 0, misses: 0, last5: [] },
-    chunkRead:   { total: 0, correct: 0, misses: 0, last5: [] },
-    wordReview:  { total: 0, correct: 0, misses: 0, last5: [] },
-    wordPreview: { total: 0, correct: 0, misses: 0, last5: [] },
-    question:    { total: 0, correct: 0, misses: 0, last5: [] }
-  },                         // last5 は直近5回の初回正解（1/0）
+    // 種類ごとの記録（9種類とも同じ形）
+    types: {
+      beat: { total: 0, correct: 0, misses: 0, last5: [] },
+      pick: { total: 0, correct: 0, misses: 0, last5: [] },
+      split: { total: 0, correct: 0, misses: 0, last5: [] },
+      whichBreak: { total: 0, correct: 0, misses: 0, last5: [] },
+      nextChunk: { total: 0, correct: 0, misses: 0, last5: [] },
+      chunkRead: { total: 0, correct: 0, misses: 0, last5: [] },
+      wordReview: { total: 0, correct: 0, misses: 0, last5: [] },
+      wordPreview: { total: 0, correct: 0, misses: 0, last5: [] },
+      question: { total: 0, correct: 0, misses: 0, last5: [] },
+    }, // last5 は直近5回の初回正解（1/0）
 
-  // 音ごとの記録（LEVEL 1。10 の 2-1）
-  tags: {
-    sokuon: { total: 0, correct: 0, last5: [] },
-    youon:  { total: 0, correct: 0, last5: [] },
-    chouon: { total: 0, correct: 0, last5: [] }
-  },
+    // 音ごとの記録（LEVEL 1。10 の 2-1）
+    tags: {
+      sokuon: { total: 0, correct: 0, last5: [] },
+      youon: { total: 0, correct: 0, last5: [] },
+      chouon: { total: 0, correct: 0, last5: [] },
+    },
 
-  items: {},                 // 項目ごとの記録（LEVEL 1・2）
-  words: {},                 // 言葉の復習（LEVEL 3）
-  stories: {},               // 物語の進みぐあい
+    items: {}, // 項目ごとの記録（LEVEL 1・2）
+    words: {}, // 言葉の復習（LEVEL 3）
+    stories: {}, // 物語の進みぐあい
 
-  recent: [],                // 最近の結果（5回まで）
-  levelDone: { 1: 0, 2: 0, 3: 0 },   // LEVEL ごとの、10ステップを終えた回数
+    recent: [], // 最近の結果（5回まで）
+    levelDone: { 1: 0, 2: 0, 3: 0 }, // LEVEL ごとの、10ステップを終えた回数
 
-  recommended: 1,            // おすすめの LEVEL（下げない）
-  breakStage: 0,             // 区切りの段階 0〜2
+    recommended: 1, // おすすめの LEVEL（下げない）
+    breakStage: 0, // 区切りの段階 0〜2
 
-  // あそびチケット
-  tickets: {
-    held: 0,                 // 持っている枚数
-    day: null,               // 'YYYY-MM-DD'。下の2つを数えている日
-    earnedToday: 0,          // その日にもらった枚数（最大3）
-    playedToday: 0,          // その日にあそんだ回数（最大3）
-    totalEarned: 0,
-    totalUsed: 0
-  },
+    // あそびチケット
+    tickets: {
+      held: 0, // 持っている枚数
+      day: null, // 'YYYY-MM-DD'。下の2つを数えている日
+      earnedToday: 0, // その日にもらった枚数（最大3）
+      playedToday: 0, // その日にあそんだ回数（最大3）
+      totalEarned: 0,
+      totalUsed: 0,
+    },
 
-  // きいたよ
-  listened: { total: 0, lastDate: null, bonusPending: false },   // bonusPending=次のゲームで金色の宝箱を出す
+    // きいたよ
+    listened: { total: 0, lastDate: null, bonusPending: false }, // bonusPending=次のゲームで金色の宝箱を出す
 
-  // コレクション（13 を参照）
-  collection: {
-    completed: 0,            // 10ステップを終えた回数
-    owned: [],               // 持っているもののID
-    lastAwards: [],          // 直近の回で手に入れたID
-    drawDay: null, dailyDraws: 0, missDraws: 0,
-    streaks: { 1: 0, 2: 0, 3: 0 }, best: { 1: 0, 2: 0, 3: 0 },
-    pendingLevel: null,      // 始めたまま終えていない LEVEL
-    lookups: 0,              // ふりがなを見て確かめた回数
-    recovered: 0,            // 解き直し正解の数
-    rereads: 0               // 読み直したあと、質問に自力で正解した数
-  },
+    // コレクション（13 を参照）
+    collection: {
+      completed: 0, // 10ステップを終えた回数
+      owned: [], // 持っているもののID
+      lastAwards: [], // 直近の回で手に入れたID
+      drawDay: null,
+      dailyDraws: 0,
+      missDraws: 0,
+      streaks: { 1: 0, 2: 0, 3: 0 },
+      best: { 1: 0, 2: 0, 3: 0 },
+      pendingLevel: null, // 始めたまま終えていない LEVEL
+      lookups: 0, // ふりがなを見て確かめた回数
+      recovered: 0, // 解き直し正解の数
+      rereads: 0, // 読み直したあと、質問に自力で正解した数
+    },
 
-  // ゲームの記録
-  game: {
-    runner: {
-      unlocked: [1],         // 遊べるステージ
-      stages: {}             // { '1': { plays: 2, best: 34, cleared: true } }
-    }
-  },
+    // ゲームの記録
+    game: {
+      runner: {
+        unlocked: [1], // 遊べるステージ
+        stages: {}, // { '1': { plays: 2, best: 34, cleared: true } }
+      },
+    },
 
-  // 設定
-  settings: { ruby: 'tap' }  // 'tap' = おして出す、'always' = いつも出す
+    // 設定
+    settings: { ruby: 'tap' }, // 'tap' = おして出す、'always' = いつも出す
+  }
 }
+const object = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
+const count = (x) => Number.isSafeInteger(x) && x >= 0
+const date = (x) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x)
+function fill(x, defaults) {
+  for (const [k, v] of Object.entries(defaults)) {
+    if (!Object.hasOwn(x, k)) x[k] = v
+    else if (object(v) && object(x[k])) fill(x[k], v)
+  }
+  return x
+}
+function shape(x, ref) {
+  if (object(ref))
+    return object(x) && Object.keys(ref).every((k) => shape(x[k], ref[k]))
+  if (Array.isArray(ref)) return Array.isArray(x)
+  if (typeof ref === 'number') return count(x)
+  return ref === null || typeof x === typeof ref
+}
+function validState(x) {
+  if (!shape(x, fresh())) return false
+  const { collection: c, tickets: t } = x
+  return (
+    x.version === 1 &&
+    x.correct <= x.graded &&
+    x.graded <= x.total &&
+    x.breakStage <= 2 &&
+    [1, 2, 3].includes(x.recommended) &&
+    [null, 1, 2, 3].includes(c.pendingLevel) &&
+    ['tap', 'always'].includes(x.settings.ruby) &&
+    [x.lastStudyDate, t.day, x.listened.lastDate, c.drawDay].every(
+      (v) => v === null || date(v),
+    ) &&
+    Object.entries(x.days).every(([k, v]) => date(k) && count(v)) &&
+    c.owned.every((id) => typeof id === 'string') &&
+    new Set(c.owned).size === c.owned.length &&
+    t.earnedToday <= 3 &&
+    t.playedToday <= 3 &&
+    [...Object.values(x.types), ...Object.values(x.tags)].every(
+      (v) =>
+        Array.isArray(v?.last5) &&
+        v.last5.length <= 5 &&
+        v.last5.every((i) => i === 0 || i === 1),
+    ) &&
+    Object.values(x.words).every(
+      (w) =>
+        count(w?.box) &&
+        w.box <= 5 &&
+        (w.box === 5 ? w.due === null : date(w.due)) &&
+        ['seen', 'correct', 'misses', 'looked'].every((k) => count(w[k])),
+    ) &&
+    Object.values(x.items).every(
+      (i) => count(i?.seen) && count(i.misses) && typeof i.weak === 'boolean',
+    ) &&
+    Object.values(x.stories).every(
+      (s) =>
+        object(s?.scenes) &&
+        (s.finishedDate === null || date(s.finishedDate)) &&
+        count(s.readThrough) &&
+        Object.values(s.scenes).every(
+          (v) => date(v?.first) && date(v.last) && count(v.times),
+        ),
+    )
   )
 }
-const object = x=>x!==null && typeof x==='object' && !Array.isArray(x)
-const count = x=>Number.isSafeInteger(x)&&x>=0
-const date = x=>typeof x==='string' && /^\d{4}-\d\d-\d\d$/.test(x)
-function fill(x,defaults){
-  for(const [k,v] of Object.entries(defaults)){
-    if(!Object.hasOwn(x,k)) x[k]=v
-    else if(object(v)&&object(x[k])) fill(x[k],v)
-  }
+function restore(raw) {
+  if (raw === null) return fresh()
+  const x = JSON.parse(raw)
+  if (
+    ![
+      'version',
+      'total',
+      'graded',
+      'correct',
+      'days',
+      'types',
+      'words',
+      'stories',
+      'tickets',
+      'collection',
+    ].every((k) => Object.hasOwn(x, k)) ||
+    !count(x.tickets?.held) ||
+    !count(x.collection?.completed) ||
+    !Array.isArray(x.collection.owned)
+  )
+    throw Error('missing')
+  if (!Object.hasOwn(x, 'studyDays')) x.studyDays = Object.keys(x.days).length
+  if (!validState(fill(x, fresh()))) throw Error('invalid')
   return x
 }
-function shape(x,ref){
-  if(object(ref)) return object(x)&&Object.keys(ref).every(k=>shape(x[k],ref[k]))
-  if(Array.isArray(ref)) return Array.isArray(x)
-  if(typeof ref==='number') return count(x)
-  return ref===null || typeof x===typeof ref
-}
-function validState(x){
-  if(!shape(x,fresh())) return false
-  const {collection:c,tickets:t}=x
-  return x.version===1 && x.correct<=x.graded && x.graded<=x.total &&
-    x.breakStage<=2 && [1,2,3].includes(x.recommended) &&
-    [null,1,2,3].includes(c.pendingLevel) && ['tap','always'].includes(x.settings.ruby) &&
-    [x.lastStudyDate,t.day,x.listened.lastDate,c.drawDay].every(v=>v===null||date(v)) &&
-    Object.entries(x.days).every(([k,v])=>date(k)&&count(v)) &&
-    c.owned.every(id=>typeof id==='string') && new Set(c.owned).size===c.owned.length &&
-    t.earnedToday<=3 && t.playedToday<=3 &&
-    [...Object.values(x.types),...Object.values(x.tags)].every(v=>
-      Array.isArray(v?.last5)&&v.last5.length<=5&&v.last5.every(i=>i===0||i===1)) &&
-    Object.values(x.words).every(w=>count(w?.box)&&w.box<=5&&(w.box===5?w.due===null:date(w.due))&&
-      ['seen','correct','misses','looked'].every(k=>count(w[k]))) &&
-    Object.values(x.items).every(i=>count(i?.seen)&&count(i.misses)&&typeof i.weak==='boolean') &&
-    Object.values(x.stories).every(s=>object(s?.scenes)&&(s.finishedDate===null||date(s.finishedDate))&&
-      count(s.readThrough)&&Object.values(s.scenes).every(v=>date(v?.first)&&date(v.last)&&count(v.times)))
-}
-function restore(raw){
-  if(raw===null) return fresh()
-  const x=JSON.parse(raw)
-  if(!['version','total','graded','correct','days','types','words','stories','tickets','collection'].every(k=>Object.hasOwn(x,k))
-    ||!count(x.tickets?.held)||!count(x.collection?.completed)||!Array.isArray(x.collection.owned)) throw Error('missing')
-  if(!Object.hasOwn(x,'studyDays')) x.studyDays=Object.keys(x.days).length
-  if(!validState(fill(x,fresh()))) throw Error('invalid')
-  return x
-}
-function recordStore(storage,notify){
-  const key='yomi-training:v1'
-  let state, writable=true
-  try {state=restore(storage().getItem(key))}
-  catch {
-    state=fresh()
-    writable=false
+function recordStore(storage, notify) {
+  const key = 'yomi-training:v1'
+  let state,
+    writable = true
+  try {
+    state = restore(storage().getItem(key))
+  } catch {
+    state = fresh()
+    writable = false
     notify('記録を読みこめませんでした。今回は記録を保存せずに練習できます。')
   }
-  function save(){
-    if(!writable) return false
-    try {storage().setItem(key,JSON.stringify(state));return true}
-    catch {writable=false;notify('記録を保存できませんでした。このまま練習できます。');return false}
+  function save() {
+    if (!writable) return false
+    try {
+      storage().setItem(key, JSON.stringify(state))
+      return true
+    } catch {
+      writable = false
+      notify('記録を保存できませんでした。このまま練習できます。')
+      return false
+    }
   }
-  const c=state.collection
-  if(c.pendingLevel){
-    c.streaks[c.pendingLevel]=0
-    c.pendingLevel=null
+  const c = state.collection
+  if (c.pendingLevel) {
+    c.streaks[c.pendingLevel] = 0
+    c.pendingLevel = null
     save()
   }
-  return {state,save}
+  return { state, save }
 }
-function today(d=new Date()){
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+function today(d = new Date()) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0'),
+  ].join('-')
 }
-if(typeof module!=='undefined') module.exports={fresh,validState,recordStore,restore,today}
+if (typeof module !== 'undefined')
+  module.exports = { fresh, validState, recordStore, restore, today }
 
-function shuffle(xs,rng=Math.random){
-  const out=xs.slice()
-  for(let i=out.length-1;i>0;i--){
-    const j=Math.floor(rng()*(i+1))
-    ;[out[i],out[j]]=[out[j],out[i]]
+function shuffle(xs, rng = Math.random) {
+  const out = xs.slice()
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
   }
   return out
 }
-function weak({last5}){
-  return last5.length===5?last5.reduce((n,x)=>n+x,0)<4:last5.includes(0)
+function weak({ last5 }) {
+  return last5.length === 5
+    ? last5.reduce((n, x) => n + x, 0) < 4
+    : last5.includes(0)
 }
-function plan(state,d,types,rng=Math.random){
-  const used=new Set(),splitWords=new Set()
-  return types.map(type=>{
-    const split=type==='split'
-    const pool=split?d.splits:['beat','pick'].includes(type)?d.words:d.sentences
-    let candidates=pool.filter(x=>!x.retired&&!used.has(x.id)&&(!split||x.words.every(w=>!splitWords.has(w))))
-    if(candidates.some(x=>x.tags?.length===1)){
-      candidates=candidates.filter(x=>x.tags.length===1||x.tags.every(t=>state.tags[t].correct))
+function plan(state, d, types, rng = Math.random) {
+  const used = new Set(),
+    splitWords = new Set()
+  return types.map((type) => {
+    const split = type === 'split'
+    const pool = split
+      ? d.splits
+      : ['beat', 'pick'].includes(type)
+        ? d.words
+        : d.sentences
+    let candidates = pool.filter(
+      (x) =>
+        !x.retired &&
+        !used.has(x.id) &&
+        (!split || x.words.every((w) => !splitWords.has(w))),
+    )
+    if (candidates.some((x) => x.tags?.length === 1)) {
+      candidates = candidates.filter(
+        (x) =>
+          x.tags.length === 1 || x.tags.every((t) => state.tags[t].correct),
+      )
     }
-    const item=x=>state.items[type+':'+x.id]
-    if(rng()<.3){
-      const items=candidates.filter(x=>item(x)?.weak)
-      const tags=candidates.filter(x=>x.tags?.some(t=>weak(state.tags[t])))
-      if(items.length||tags.length)candidates=items.length?items:tags
+    const item = (x) => state.items[type + ':' + x.id]
+    if (rng() < 0.3) {
+      const items = candidates.filter((x) => item(x)?.weak)
+      const tags = candidates.filter((x) =>
+        x.tags?.some((t) => weak(state.tags[t])),
+      )
+      if (items.length || tags.length) candidates = items.length ? items : tags
     }
-    const x=shuffle(candidates,rng).sort((a,b)=>(item(a)?.seen||0)-(item(b)?.seen||0))[0]
-    if(!x)throw Error('教材が足りません '+type)
+    const x = shuffle(candidates, rng).sort(
+      (a, b) => (item(a)?.seen || 0) - (item(b)?.seen || 0),
+    )[0]
+    if (!x) throw Error('教材が足りません ' + type)
     used.add(x.id)
-    if(split)x.words.forEach(id=>splitWords.add(id))
-    return {type,x}
+    if (split) x.words.forEach((id) => splitWords.add(id))
+    return { type, x }
   })
 }
-function soundsPlan(state,d,rng=Math.random){
-  const first=['beat','pick','split']
-  const rest=shuffle(['beat','beat','beat','pick','pick','pick','split'],rng)
-  return plan(state,d,[...shuffle(first.concat(rest.slice(0,3)),rng),...rest.slice(3)],rng)
+function soundsPlan(state, d, rng = Math.random) {
+  const first = ['beat', 'pick', 'split']
+  const rest = shuffle(
+    ['beat', 'beat', 'beat', 'pick', 'pick', 'pick', 'split'],
+    rng,
+  )
+  return plan(
+    state,
+    d,
+    [...shuffle(first.concat(rest.slice(0, 3)), rng), ...rest.slice(3)],
+    rng,
+  )
 }
-function tally(r,success){
+function tally(r, success) {
   r.total++
-  r.correct+=Number(success)
-  r.last5=[...r.last5,Number(success)].slice(-5)
+  r.correct += Number(success)
+  r.last5 = [...r.last5, Number(success)].slice(-5)
 }
-function settle(s,run,step,date){
-  if(step.done)return false
-  step.done=true
-  const {type,x,misses=0,focus}=step,ok=misses===0,c=s.collection,l=run.level
+function settle(s, run, step, date) {
+  if (step.done) return false
+  step.done = true
+  const { type, x, misses = 0, focus } = step,
+    ok = misses === 0,
+    c = s.collection,
+    l = run.level
   s.total++
-  s.lastStudyDate=date
-  s.days[date]=(s.days[date]||0)+1
-  s.studyDays=Object.keys(s.days).length
-  if(type!=='readBlock'){
-    s.graded++;run.graded++
-    tally(s.types[type],ok);s.types[type].misses+=misses
-    if(ok){s.correct++;run.correct++}
-    if(misses===1){c.recovered++;run.recovered++}
-    if(x.id){
-      const r=s.items[type+':'+x.id]??={seen:0,misses:0}
-      r.seen++;r.misses+=misses;r.weak=!ok
+  s.lastStudyDate = date
+  s.days[date] = (s.days[date] || 0) + 1
+  s.studyDays = Object.keys(s.days).length
+  if (type !== 'readBlock') {
+    if (type === 'wordReview' || type === 'wordPreview')
+      changeWord(s, step.key, misses, date)
+    if (type === 'question' && step.reread && misses < 2) c.rereads++
+    s.graded++
+    run.graded++
+    tally(s.types[type], ok)
+    s.types[type].misses += misses
+    if (ok) {
+      s.correct++
+      run.correct++
     }
-    if(x.tags){
-      const tags=ok?x.tags:type==='pick'?[focus]:x.tags.length===1?x.tags:[]
-      tags.forEach(t=>tally(s.tags[t],ok))
+    if (misses === 1) {
+      c.recovered++
+      run.recovered++
+    }
+    if (x.id) {
+      const r = (s.items[type + ':' + x.id] ??= { seen: 0, misses: 0 })
+      r.seen++
+      r.misses += misses
+      r.weak = !ok
+    }
+    if (x.tags) {
+      const tags = ok
+        ? x.tags
+        : type === 'pick'
+          ? [focus]
+          : x.tags.length === 1
+            ? x.tags
+            : []
+      tags.forEach((t) => tally(s.tags[t], ok))
     }
   }
   run.index++
-  if(run.index===10){
-    c.completed++;c.pendingLevel=null;s.levelDone[l]++
-    c.streaks[l]=run.correct===run.graded?c.streaks[l]+1:0
-    c.best[l]=Math.max(c.best[l],c.streaks[l])
-    s.recent=[{level:l,correct:run.correct,graded:run.graded,date},...s.recent].slice(0,5)
-    if(l<3&&s.levelDone[l]>=3&&run.correct>=8)s.recommended=Math.max(s.recommended,l+1)
-    if(l===2)s.breakStage=Math.min(2,Math.max(0,s.breakStage+(run.correct>=8?1:run.correct<=5?-1:0)))
+  if (run.index === 10) {
+    if (l === 3) completeScene(s, run.story, run.scene, date)
+    c.completed++
+    c.pendingLevel = null
+    s.levelDone[l]++
+    c.streaks[l] = run.correct === run.graded ? c.streaks[l] + 1 : 0
+    c.best[l] = Math.max(c.best[l], c.streaks[l])
+    s.recent = [
+      { level: l, correct: run.correct, graded: run.graded, date },
+      ...s.recent,
+    ].slice(0, 5)
+    if (l < 3 && s.levelDone[l] >= 3 && run.correct >= 8)
+      s.recommended = Math.max(s.recommended, l + 1)
+    if (l === 2)
+      s.breakStage = Math.min(
+        2,
+        Math.max(
+          0,
+          s.breakStage + (run.correct >= 8 ? 1 : run.correct <= 5 ? -1 : 0),
+        ),
+      )
   }
   return true
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{settle,shuffle,soundsPlan,weak,plan})
-function sentencePlan(s,d,rng=Math.random){
-  const all=['beat','pick','split']
-  const trouble=all.filter(t=>weak(s.types[t]))
-  const pick=()=>shuffle(trouble.length?trouble:all,rng)[0]
-  return plan(s,d,[pick(),pick(),'whichBreak','whichBreak','nextChunk','nextChunk',...Array(4).fill('chunkRead')],rng)
+if (typeof module !== 'undefined')
+  Object.assign(module.exports, { settle, shuffle, soundsPlan, weak, plan })
+function sentencePlan(s, d, rng = Math.random) {
+  const all = ['beat', 'pick', 'split']
+  const trouble = all.filter((t) => weak(s.types[t]))
+  const pick = () => shuffle(trouble.length ? trouble : all, rng)[0]
+  return plan(
+    s,
+    d,
+    [
+      pick(),
+      pick(),
+      'whichBreak',
+      'whichBreak',
+      'nextChunk',
+      'nextChunk',
+      ...Array(4).fill('chunkRead'),
+    ],
+    rng,
+  )
 }
-if(typeof module!=='undefined')module.exports.sentencePlan=sentencePlan
+if (typeof module !== 'undefined') module.exports.sentencePlan = sentencePlan
+
+function changeWord(s, key, action, date) {
+  const w = (s.words[key] ??= {
+    seen: 0,
+    correct: 0,
+    misses: 0,
+    looked: 0,
+    box: 0,
+    due: date,
+  })
+  if (action === 'lookup') {
+    w.looked++
+    w.box = Math.max(0, w.box - 1)
+    w.due = date
+    return
+  }
+  w.seen++
+  if (action > 0) {
+    w.misses += action
+    w.box = 0
+    w.due = date
+  } else {
+    w.correct++
+    if (w.due !== null && w.due <= date) {
+      w.box++
+      const d = new Date(date + 'T12:00:00')
+      d.setDate(d.getDate() + [0, 1, 3, 7, 21, 0][w.box])
+      w.due = w.box === 5 ? null : today(d)
+    }
+  }
+}
+function completeScene(s, story, scene, date) {
+  const r = (s.stories[story.id] ??= {
+    scenes: {},
+    finishedDate: null,
+    readThrough: 0,
+  })
+  const entry = (r.scenes[scene.id] ??= { first: date, times: 0 })
+  entry.times++
+  entry.last = date
+  if (
+    story.scenes.length === story.totalScenes &&
+    story.scenes.every((x) => r.scenes[x.id])
+  )
+    r.finishedDate ??= date
+}
+function nextScene(s, story) {
+  return story.scenes.find((scene) => !s.stories[story.id]?.scenes[scene.id])
+}
+if (typeof module !== 'undefined')
+  Object.assign(module.exports, { changeWord, completeScene, nextScene })

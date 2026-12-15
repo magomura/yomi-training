@@ -1,23 +1,39 @@
 'use strict'
-const $=s=>document.querySelector(s)
-const {state,save}=recordStore(()=>window.localStorage,msg=>{
-  $('aside').hidden=false
-  $('aside').textContent=msg
-})
-const levels=['','音の かたまり','ことばの かたまり','ものがたりを 読もう']
-const available=2
-function show(html){
-  $('main').innerHTML=html
-  const title=$('main h1,main h2')
-  if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
-  window.scrollTo(0,0)
+const $ = (s) => document.querySelector(s)
+const { state, save } = recordStore(
+  () => window.localStorage,
+  (msg) => {
+    $('aside').hidden = false
+    $('aside').textContent = msg
+  },
+)
+const levels = ['', '音の かたまり', 'ことばの かたまり', 'ものがたりを 読もう']
+const available = 3
+function show(html) {
+  $('main').innerHTML = html
+  const title = $('main h1,main h2')
+  if (title) {
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+  }
+  window.scrollTo(0, 0)
 }
-function bar(n){
-  return '<div class="track"><div style="width:'+Math.min(n*10,100)+'%"></div></div>'
+function bar(n) {
+  return (
+    '<div class="track"><div style="width:' +
+    Math.min(n * 10, 100) +
+    '%"></div></div>'
+  )
 }
-function home(){
-  const l=state.recommended,n=Math.min(10,state.days[today()]||0)
-  const tags=[[],['きっぷ','きゅうり','ケーキ'],['大きな','船が','出ました。'],['北風','太陽','旅人']]
+function home() {
+  const l = state.recommended,
+    n = Math.min(10, state.days[today()] || 0)
+  const tags = [
+    [],
+    ['きっぷ', 'きゅうり', 'ケーキ'],
+    ['大きな', '船が', '出ました。'],
+    ['北風', '太陽', '旅人'],
+  ]
   show(`<div class="hero">
   <svg viewBox="0 0 180 144" aria-hidden="true">
     <defs><clipPath id="sea"><circle cx="100" cy="72" r="70"/></clipPath></defs>
@@ -40,203 +56,756 @@ function home(){
   <p class="lead">1回10ステップ。じぶんのペースで。<br>読めない字は、止まって たしかめよう。</p></div>
   <section><span class="level">LEVEL ${l}</span>
   <h2>${levels[l]}</h2>
-  <p>${['','手を たたくように、音を かぞえよう。','ことばの まとまりで 読んでみよう。','ことばを たしかめて、お話を 読もう。'][l]}</p>
-  ${tags[l].map(t=>'<span class="tag">'+t+'</span>').join('')}
+  <p>${['', '手を たたくように、音を かぞえよう。', 'ことばの まとまりで 読んでみよう。', 'ことばを たしかめて、お話を 読もう。'][l]}</p>
+  ${tags[l].map((t) => '<span class="tag">' + t + '</span>').join('')}
   <button class="primary" data-level="${l}">LEVEL ${l}の 10ステップ はじめる →</button>
-  <div class="row">${[1,2,3].filter(i=>i!==l).map(i=>`<button data-level="${i}">LEVEL ${i}<br><span style="font-size:13px">${levels[i]}</span></button>`).join('')}</div></section>
+  <div class="row">${[1, 2, 3]
+    .filter((i) => i !== l)
+    .map(
+      (i) =>
+        `<button data-level="${i}">LEVEL ${i}<br><span style="font-size:13px">${levels[i]}</span></button>`,
+    )
+    .join('')}</div></section>
   <section><div class="row"><strong>今日のミッション</strong><b>${n} / 10ステップ</b></div>${bar(n)}</section>
   <details><summary>おうちの方へ</summary><p>学習日数 ${state.studyDays}日 ・ 合計 ${state.total}ステップ<br>記録はこのブラウザに保存されます。</p>
   <label>物語のふりがな <select><option value="tap">おして出す</option><option value="always">いつも出す</option></select></label></details>`)
-  $('select').value=state.settings.ruby
-  $('select').onchange=e=>{state.settings.ruby=e.target.value;save()}
-  for(const b of document.querySelectorAll('[data-level]')){
-    const level=Number(b.dataset.level)
-    b.disabled=level>available
-    b.onclick=()=>start(level)
+  $('select').value = state.settings.ruby
+  $('select').onchange = (e) => {
+    state.settings.ruby = e.target.value
+    save()
+  }
+  for (const b of document.querySelectorAll('[data-level]')) {
+    const level = Number(b.dataset.level)
+    b.disabled = level > available
+    b.onclick = () => start(level)
   }
 }
 home()
 
 let run
-function start(level){
-  begin(level,(level===2?sentencePlan:soundsPlan)(state,material))
+function start(level) {
+  if (level === 3) return chooseStory()
+  begin(level, (level === 2 ? sentencePlan : soundsPlan)(state, material))
 }
-function begin(level,steps,extra={}){
-  run={level,steps,index:0,correct:0,graded:0,recovered:0,...extra}
-  state.collection.pendingLevel=level
-  save();nextStep()
+function begin(level, steps, extra = {}) {
+  run = {
+    level,
+    steps,
+    index: 0,
+    correct: 0,
+    graded: 0,
+    recovered: 0,
+    ...extra,
+  }
+  state.collection.pendingLevel = level
+  save()
+  nextStep()
 }
-function frame(body,shown=run.index){
-  show(`<div class="row"><b>LEVEL ${run.level}</b><strong>${Math.min(10,shown+1)} / 10 ステップ</strong></div>
-  ${bar(run.index)}<section>${body}</section><button id="exit" class="text-button">ここでおわる</button>`)
-  $('#exit').onclick=()=>{
-    if(!confirm('ここまでに する？'))return
-    state.collection.pendingLevel=null
-    state.collection.streaks[run.level]=0
-    save();home()
-    $('main').insertAdjacentHTML('afterbegin','<p class="feedback">ここまで、おつかれさま。</p>')
+function frame(body, shown = run.index) {
+  show(`<div class="row"><b>LEVEL ${run.level}</b><strong>${Math.min(10, shown + 1)} / 10</strong><button id="exit" class="text-button">ここでおわる</button></div>
+  ${bar(run.index)}<section>${body}</section>`)
+  $('#exit').onclick = () => {
+    if (!confirm('ここまでに する？')) return
+    state.collection.pendingLevel = null
+    state.collection.streaks[run.level] = 0
+    save()
+    home()
+    $('main').insertAdjacentHTML(
+      'afterbegin',
+      '<p class="feedback">ここまで、おつかれさま。 ' +
+        run.index +
+        ' ステップ できたよ。</p>',
+    )
   }
 }
-function finish(){
-  show(`<section><p class="eyebrow">LEVEL ${run.level} ・ 10 ステップ</p>
-  <h1>さいごまで 読めたね！</h1><p>はじめに できたのは ${run.graded}問の うち ${run.correct}問。</p>
-  ${run.recovered?'<p>もういちど 考えて、'+run.recovered+'問 できたよ。</p>':''}
+function finish() {
+  show(`<section><p class="eyebrow">☆ TODAY’S MISSION ・ LEVEL ${run.level}</p>
+  <h1>10ステップ、取り組めたね！</h1><p>はじめに できたのは ${run.graded}問の うち ${run.correct}問。</p>
+  ${run.recovered ? '<p>もういちど 考えて、' + run.recovered + '問 できたよ。</p>' : ''}
+  ${run.looked?.size ? '<p>ことばを しらべた 回数　' + run.looked.size + '回</p>' : ''}
+  ${run.scene ? '<p>お話し してみよう。<br>' + ruby(run.story.talk) + '</p>' : ''}
   <button class="primary">ホームへ</button></section>`)
-  $('.primary').onclick=home
+  $('.primary').onclick = home
 }
-function commitStep(step){
-  if(settle(state,run,step,today()))save()
+function commitStep(step) {
+  if (settle(state, run, step, today())) save()
 }
-function nextStep(){
-  if(run.index===10)return finish()
-  const step=run.steps[run.index]
-  if(step.type==="chunkRead")return readChunks(step.x.text,()=>mainTask(step))
+function nextStep() {
+  if (run.index === 10) return finish()
+  const step = run.steps[run.index]
+  if (step.type === 'readBlock') return readStory(step)
+  if (step.type === 'chunkRead')
+    return readChunks(step.x.text, () => mainTask(step))
   mainTask(step)
 }
-const big=t=>'<p class="expression">'+t+'</p>'
-const boxes=(word,index=-1,dots=false)=>beats(word).map((b,i)=>
-  `<span class="box ${i===index?'active':''}">${dots?'●<br>':''}${b}</span>`).join('')
-const dots=w=>beats(w).map(b=>/[っッ]/.test(b)?'◌':'●').join('')
-function soundTask({type,x}){
-  if(type==='split'){
-    const parts=x.words.map(id=>material.words.find(w=>w.id===id).kana)
-    return {title:'3つの ことばに 分けよう',body:big(parts.join('')),answer:parts.join(' ／ '),
-      wrong:x.wrong.map(a=>a.join(' ／ ')),hints:['知っている ことばを 1つ さがそう。','<mark>'+parts[0]+'</mark>'+parts.slice(1).join('')],
-      help:()=>[{title:'さいしょの ことばは どれ？',body:big(parts.join('')),answer:parts[0],wrong:x.firstWrong}]}
-  }
-  const w=x.kana,n=beats(w).length
-  const explain=x.tags.map(t=>({sokuon:'小さい「っ」は、「つ」と 言わないで、1つぶん まつよ。',youon:'小さい「ゃ・ゅ・ょ」は、前の 字と くっついて 1つ。',chouon:'のばす 音も、1つぶん。'})[t]).join('<br>')
-  const tap={title:'声に 出して たたこう',body:boxes(w),answer:n,guide:w,explain}
-  if(type==='beat')return {title:'音の 数だけ たたこう',body:big(w),answer:n,explain,
-    hints:[explain,boxes(w),boxes(w,-1,true)],help:()=>[
-      {title:'箱は いくつ？',body:boxes(w),answer:n},tap]}
-  return {title:'どの 書き方かな？',body:'<p>'+(x.emoji||'')+' '+x.clue+'</p>',answer:w,wrong:x.wrong.map(a=>a.text),
-    explain:boxes(w)+'<br>'+explain,hints:['声に 出して、ゆっくり 言って みよう。',dots(w),'箱ごとに 読もう。'],
-    help:choice=>{
-      const {focus,target}=x.wrong.find(a=>a.text===choice),unit=beats(w)[target]
-      const body=boxes(w,target)
-      if(beats(choice).length!==n)return [
-        {title:'●が '+n+'つなのは どっち？',answer:w,wrong:[choice],format:t=>t+'　'+dots(t)},
-        {title:(focus==='chouon'?'「'+w+'」の、のばす ':'')+'「'+unit+'」は、●いくつ？',body,answer:'1',wrong:['0','2']}]
-      return [{title:{sokuon:'「つ」と 言わないで、1つぶん まつのは どっち？',youon:'「'+unit+'」と 1つの 音で 読むのは どっち？',chouon:'「'+w+'」と 同じ 書き方は どっち？'}[focus],
-        answer:w,wrong:[choice],format:t=>boxes(t,target)}, {...tap,body,guide:null}]
-    }}
-}
-function mainTask(step){
-  const task=step.x.next?sentenceTask(step):soundTask(step)
-  ask(task,choice=>{
-    const ok=choice===task.answer
-    if(!ok&&!step.misses){
-      step.misses=1
-      if(step.type==='pick')step.focus=step.x.wrong.find(w=>w.text===choice).focus
-      return assist(task.help(choice),()=>mainTask(step))
+const big = (t) => '<p class="expression">' + t + '</p>'
+const boxes = (word, index = -1, dots = false) =>
+  beats(word)
+    .map(
+      (b, i) =>
+        `<span class="box ${i === index ? 'active' : ''}">${dots ? '●<br>' : ''}${b}</span>`,
+    )
+    .join('')
+const dots = (w) =>
+  beats(w)
+    .map((b) => (/[っッ]/.test(b) ? '◌' : '●'))
+    .join('')
+function soundTask({ type, x }) {
+  if (type === 'split') {
+    const parts = x.words.map(
+      (id) => material.words.find((w) => w.id === id).kana,
+    )
+    return {
+      title: '3つの ことばに 分けよう',
+      body: big(parts.join('')),
+      answer: parts.join(' ／ '),
+      wrong: x.wrong.map((a) => a.join(' ／ ')),
+      hints: [
+        '知っている ことばを 1つ さがそう。',
+        '<mark>' + parts[0] + '</mark>' + parts.slice(1).join(''),
+      ],
+      help: () => [
+        {
+          title: 'さいしょの ことばは どれ？',
+          body: big(parts.join('')),
+          answer: parts[0],
+          wrong: x.firstWrong,
+        },
+      ],
     }
-    if(!ok)step.misses=2
-    commitStep(step)
-    message(ok?'○ せいかい！':'いっしょに 考えよう',solution(task),nextStep,true)
-  },step.misses?'もういちど やってみよう':'')
+  }
+  const w = x.kana,
+    n = beats(w).length
+  const explain = x.tags
+    .map(
+      (t) =>
+        ({
+          sokuon: '小さい「っ」は、「つ」と 言わないで、1つぶん まつよ。',
+          youon: '小さい「ゃ・ゅ・ょ」は、前の 字と くっついて 1つ。',
+          chouon: 'のばす 音も、1つぶん。',
+        })[t],
+    )
+    .join('<br>')
+  const tap = {
+    title: '声に 出して たたこう',
+    body: boxes(w),
+    answer: n,
+    guide: w,
+    explain,
+  }
+  if (type === 'beat')
+    return {
+      title: '音の 数だけ たたこう',
+      body: big(w),
+      answer: n,
+      explain,
+      hints: [explain, boxes(w), boxes(w, -1, true)],
+      help: () => [{ title: '箱は いくつ？', body: boxes(w), answer: n }, tap],
+    }
+  return {
+    title: 'どの 書き方かな？',
+    body: '<p>' + (x.emoji || '') + ' ' + x.clue + '</p>',
+    answer: w,
+    wrong: x.wrong.map((a) => a.text),
+    explain: boxes(w) + '<br>' + explain,
+    hints: [
+      '声に 出して、ゆっくり 言って みよう。',
+      dots(w),
+      '箱ごとに 読もう。',
+    ],
+    help: (choice) => {
+      const { focus, target } = x.wrong.find((a) => a.text === choice),
+        unit = beats(w)[target]
+      const body = boxes(w, target)
+      if (beats(choice).length !== n)
+        return [
+          {
+            title: '●が ' + n + 'つなのは どっち？',
+            answer: w,
+            wrong: [choice],
+            format: (t) => t + '　' + dots(t),
+          },
+          {
+            title:
+              (focus === 'chouon' ? '「' + w + '」の、のばす ' : '') +
+              '「' +
+              unit +
+              '」は、●いくつ？',
+            body,
+            answer: '1',
+            wrong: ['0', '2'],
+          },
+        ]
+      return [
+        {
+          title: {
+            sokuon: '「つ」と 言わないで、1つぶん まつのは どっち？',
+            youon: '「' + unit + '」と 1つの 音で 読むのは どっち？',
+            chouon: '「' + w + '」と 同じ 書き方は どっち？',
+          }[focus],
+          answer: w,
+          wrong: [choice],
+          format: (t) => boxes(t, target),
+        },
+        { ...tap, body, guide: null },
+      ]
+    },
+  }
 }
-function solution(q){
-  return '<strong>'+ (q.format?q.format(q.answer):q.answer) + (typeof q.answer==='number'?' つ':'')+'</strong><div>'+(q.explain||'')+'</div>'
+function mainTask(step) {
+  const task =
+    step.type === 'question'
+      ? storyQuestion(step)
+      : step.key
+        ? wordTask(step)
+        : step.x.next
+          ? sentenceTask(step)
+          : soundTask(step)
+  ask(
+    task,
+    (choice) => {
+      const ok = choice === task.answer
+      if (!ok && !step.misses) {
+        step.misses = 1
+        if (step.type === 'pick')
+          step.focus = step.x.wrong.find((w) => w.text === choice).focus
+        message('ひとつずつ、たしかめよう', 'ゆっくりで だいじょうぶ。', () =>
+          assist(task.help(choice), () => mainTask(step)),
+        )
+        $('.primary').textContent = 'たしかめる'
+        return
+      }
+      if (!ok) step.misses = 2
+      if (!ok && step.type === 'question')
+        return message('いっしょに 考えよう', solution(task), () =>
+          confirmText(step),
+        )
+      commitStep(step)
+      message(
+        ok ? '○ せいかい！' : 'いっしょに 考えよう',
+        solution(task),
+        nextStep,
+        true,
+      )
+    },
+    step.misses ? 'もういちど やってみよう' : '',
+  )
 }
-function assist(tasks,back,i=0,attempt=0){
-  if(i===tasks.length)return back()
-  const q=tasks[i],forward=()=>assist(tasks,back,i+1)
-  if(q.read)return q.read(forward)
-  ask(q,answer=>{
-    const ok=answer===q.answer
-    if(!ok&&!attempt)return assist(tasks,back,i,1)
-    message(ok?'そう、そのとおり！':'いっしょに 考えよう',solution(q),forward)
-  },(attempt?'もういちど 考えてみよう':'ひとつずつ、たしかめよう')+'　'+(i+1)+' / '+tasks.length)
+function solution(q) {
+  return (
+    '<strong>' +
+    (q.format ? q.format(q.answer) : q.answer) +
+    (typeof q.answer === 'number' ? ' つ' : '') +
+    '</strong><div>' +
+    (q.explain || '') +
+    '</div>'
+  )
 }
-function message(title,body,go,settled=false){
-  frame('<h2>'+title+'</h2><div class="feedback">'+body+'</div><button class="primary">次へ →</button>',run.index-Number(settled))
-  if(run.index===10)$('#exit').remove()
-  $('.primary').onclick=go
+function assist(tasks, back, i = 0, attempt = 0) {
+  if (i === tasks.length) return back()
+  const q = tasks[i],
+    forward = () => assist(tasks, back, i + 1)
+  if (q.read) return q.read(forward)
+  ask(
+    q,
+    (answer) => {
+      const ok = answer === q.answer
+      if (!ok && !attempt) return assist(tasks, back, i, 1)
+      message(
+        ok ? 'そう、そのとおり！' : 'いっしょに 考えよう',
+        solution(q),
+        forward,
+      )
+    },
+    (attempt ? 'もういちど 考えてみよう' : 'ひとつずつ、たしかめよう') +
+      '　' +
+      (i + 1) +
+      ' / ' +
+      tasks.length,
+  )
 }
-function waitFor(ms,buttons){
-  const note=$('#wait')
-  if(!ms)return
-  note.textContent='少しまってね …'
-  buttons.forEach(b=>b.disabled=true)
-  setTimeout(()=>{note.textContent='';buttons.forEach(b=>b.disabled=false)},ms)
+function message(title, body, go, settled = false) {
+  frame(
+    '<h2>' +
+      title +
+      '</h2><div class="feedback">' +
+      body +
+      '</div><button class="primary">次へ →</button>',
+    run.index - Number(settled),
+  )
+  if (run.index === 10) $('#exit').remove()
+  $('.primary').onclick = go
 }
-function ask(q,submit,label=''){
-  const tap=typeof q.answer==='number'
-  const opts=tap?[]:q.ordered||shuffle([q.answer,...q.wrong])
-  let chosen=tap?0:null,h=0
-  frame(`<p class="eyebrow">${label}</p><h2>${q.title}</h2><div id="body">${q.body||''}</div>
+function waitFor(ms, buttons) {
+  const note = $('#wait')
+  if (!ms) return
+  note.textContent = '少しまってね …'
+  buttons.forEach((b) => (b.disabled = true))
+  setTimeout(() => {
+    note.textContent = ''
+    buttons.forEach((b) => (b.disabled = false))
+  }, ms)
+}
+function ask(q, submit, label = '') {
+  const tap = typeof q.answer === 'number'
+  const opts = tap ? [] : q.ordered || shuffle([q.answer, ...q.wrong])
+  let chosen = tap ? 0 : null,
+    h = 0
+  frame(`<p class="eyebrow">${label}</p><h2>${q.title}</h2><div id="body">${q.body || ''}</div>
   <div id="wait" role="status" class="note"></div>
-  ${tap?'<div id="dots" aria-live="polite">○</div><div class="row"><button id="hit">● たたく</button><button id="undo">1つ けす</button></div>':
-  opts.map((t,i)=>`<button class="choice" aria-pressed="false"><small>${i+1}</small><span>${q.format?q.format(t):t}</span></button>`).join('')}
-  <button class="primary" disabled>${tap?'できた':'答える'}</button>
-  <div id="hint" aria-live="polite"></div>${q.hints?'<button class="text-button" id="help">ヒントを見る</button>':''}`)
-  const send=$('.primary'),buttons=[...document.querySelectorAll('.choice')]
-  if(tap){
-    const update=n=>{
-      chosen=Math.min(8,Math.max(0,n));send.disabled=!chosen
-      $('#dots').textContent=chosen?'●'.repeat(chosen)+' '+chosen:'○'
-      if(q.guide)$('#body').innerHTML=boxes(q.guide,chosen)
+  ${
+    tap
+      ? '<div id="dots" aria-live="polite">○</div><div class="row"><button id="hit">● たたく</button><button id="undo">1つ けす</button></div>'
+      : opts
+          .map(
+            (t, i) =>
+              `<button class="choice" aria-pressed="false"><small>${i + 1}</small><span>${q.format ? q.format(t) : t}</span></button>`,
+          )
+          .join('')
+  }
+  <button class="primary" disabled>${tap ? 'できた' : '答える'}</button>
+  <div id="hint" aria-live="polite"></div>${q.hints ? '<button class="text-button" id="help">ヒントを見る</button>' : ''}`)
+  if (q.setup) q.setup()
+  const send = $('.primary'),
+    buttons = [...document.querySelectorAll('.choice')]
+  if (tap) {
+    const update = (n) => {
+      chosen = Math.min(8, Math.max(0, n))
+      send.disabled = !chosen
+      $('#dots').textContent = chosen ? '●'.repeat(chosen) + ' ' + chosen : '○'
+      if (q.guide) $('#body').innerHTML = boxes(q.guide, chosen)
     }
-    $('#hit').onclick=()=>update(chosen+1);$('#undo').onclick=()=>update(chosen-1);update(0)
-  }else{
-    buttons.forEach((b,i)=>b.onclick=()=>{
-      buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
-      chosen=opts[i];send.disabled=false
-    })
-    waitFor(q.delay||800,buttons)
+    $('#hit').onclick = () => update(chosen + 1)
+    $('#undo').onclick = () => update(chosen - 1)
+    update(0)
+  } else {
+    buttons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          buttons.forEach((el) =>
+            el.setAttribute('aria-pressed', String(el === b)),
+          )
+          chosen = opts[i]
+          send.disabled = false
+        }),
+    )
+    waitFor(q.delay || 800, buttons)
   }
-  send.onclick=()=>{send.disabled=true;submit(chosen)}
-  if(q.hints)$('#help').onclick=()=>{
-    const hint=q.hints[h++]
-    $('#hint').innerHTML=typeof hint==='function'?hint():hint
-    if(h===3&&q.hints.length===3)buttons.forEach((b,i)=>b.lastChild.innerHTML=boxes(opts[i]))
-    $('#help').textContent=h===1?'図を見る':'考え方を見る'
-    if(h===q.hints.length)$('#help').remove()
+  send.onclick = () => {
+    send.disabled = true
+    submit(chosen)
   }
+  if (q.hints)
+    $('#help').onclick = () => {
+      const hint = q.hints[h++]
+      $('#hint').innerHTML = typeof hint === 'function' ? hint() : hint
+      if (h === 3 && q.hints.length === 3)
+        buttons.forEach((b, i) => (b.lastChild.innerHTML = boxes(opts[i])))
+      $('#help').textContent = h === 1 ? '図を見る' : '考え方を見る'
+      if (h === q.hints.length) $('#help').remove()
+    }
 }
-document.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select'))return
-  if(!['Enter',' ','Backspace','1','2','3'].includes(e.key))return
-  if(e.repeat){e.preventDefault();return}
-  if(['Enter',' '].includes(e.key)&&e.target.closest('button,summary'))return
-  const b=e.key==='Enter'?$('.primary'):e.key===' '?$('#hit,#read'):e.key==='Backspace'?$('#undo'):document.querySelectorAll('.choice')[+e.key-1]
-  if(b){e.preventDefault();b.click()}
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select')) return
+  if (!['Enter', ' ', 'Backspace', '1', '2', '3'].includes(e.key)) return
+  if (e.repeat) {
+    e.preventDefault()
+    return
+  }
+  if (['Enter', ' '].includes(e.key) && e.target.closest('button,summary'))
+    return
+  const b =
+    e.key === 'Enter'
+      ? $('.primary')
+      : e.key === ' '
+        ? $('#hit,#read')
+        : e.key === 'Backspace'
+          ? $('#undo')
+          : document.querySelectorAll('.choice')[+e.key - 1]
+  if (b) {
+    e.preventDefault()
+    b.click()
+  }
 })
 
-function ruby(s){
-  return s.replace(rubyPattern,(_,a,b,c,d)=>'<ruby>'+(a||c)+'<rt>'+(b||d)+'</rt></ruby>')
+function ruby(s) {
+  return s.replace(
+    rubyPattern,
+    (_, a, b, c, d) => '<ruby>' + (a || c) + '<rt>' + (b || d) + '</rt></ruby>',
+  )
 }
-function chunks(s,stage=0,at=-1,render=ruby){
-  if(stage===2)return render(s.replaceAll('／',''))
-  return s.split('／').map((p,i)=>`<span class="chunk stage${stage} ${i===at?'active':''}">${render(p)}</span>`).join('')
+function chunks(s, stage = 0, at = -1, render = ruby) {
+  if (stage === 2) return render(s.replaceAll('／', ''))
+  return s
+    .split('／')
+    .map(
+      (p, i) =>
+        `<span class="chunk stage${stage} ${i === at ? 'active' : ''}">${render(p)}</span>`,
+    )
+    .join('')
 }
-function readPage(title,html,button,ms,next){
-  frame(`<h2>${title}</h2><div class="passage">${html}</div><div class="note" id="wait" role="status"></div><button class="primary" id="read">${button}</button>`)
-  const b=$('#read')
-  waitFor(ms,[b])
-  b.onclick=()=>{b.disabled=true;next()}
+function readPage(title, html, button, ms, next) {
+  frame(
+    `<h2>${title}</h2><div class="passage">${html}</div><div class="note" id="wait" role="status"></div><button class="primary" id="read">${button}</button>`,
+  )
+  const b = $('#read')
+  waitFor(ms, [b])
+  b.onclick = () => {
+    b.disabled = true
+    next()
+  }
 }
-const sentenceDelay=s=>Math.min(8000,size(s)*120)
-function readChunks(s,next,i=0){
-  const parts=s.split('／'),stage=state.breakStage,last=stage===2||i===parts.length-1
-  readPage('声に 出して 読もう',chunks(s,stage,i),last?'読めた':'つぎの かたまり',
-    stage===2?sentenceDelay(s):Math.max(300,size(parts[i])*100),last?next:()=>readChunks(s,next,i+1))
+const sentenceDelay = (s) => Math.min(8000, size(s) * 120)
+function readChunks(s, next, i = 0) {
+  const parts = s.split('／'),
+    stage = state.breakStage,
+    last = stage === 2 || i === parts.length - 1
+  readPage(
+    '声に 出して 読もう',
+    chunks(s, stage, i),
+    last ? '読めた' : 'つぎの かたまり',
+    stage === 2 ? sentenceDelay(s) : Math.max(300, size(parts[i]) * 100),
+    last ? next : () => readChunks(s, next, i + 1),
+  )
 }
-function fromQuestion(q){
-  return {title:ruby(q.q),answer:q.choices[q.answer],wrong:q.choices.filter((_,i)=>i!==q.answer),format:ruby}
+function fromQuestion(q) {
+  return {
+    title: ruby(q.q),
+    answer: q.choices[q.answer],
+    wrong: q.choices.filter((_, i) => i !== q.answer),
+    format: ruby,
+  }
 }
-function sentenceTask({type,x}){
-  const {text,next:n}=x,parts=text.split('／')
-  if(type==='whichBreak')return {title:'読みやすい 区切りは どれ？',answer:text,wrong:x.wrongBreaks,
-    format:s=>chunks(s),hints:['声に 出して 読もう。ことばの とちゅうで 切れて いないかな。',ruby(parts[x.cue])+' で ひとかたまり。'],
-    help:()=>[{title:'さいしょの かたまりは どれ？',body:'「が」「を」「に」などは、前の ことばと いっしょだよ。<p class="passage">'+chunks(text,2)+'</p>',answer:parts[0],wrong:x.firstWrong,format:ruby}]}
-  if(type==='nextChunk')return {title:'つぎに つづくのは？',body:'<p class="passage">'+chunks(parts.slice(0,n.at).join('／'))+' □</p>',
-    answer:parts[n.at],wrong:n.wrong,format:ruby,explain:chunks(text),
-    hints:['前の かたまりを もういちど 読もう。',()=>{
-      for(const b of document.querySelectorAll('.choice'))if(b.lastChild.innerHTML===ruby(n.wrong[0]))b.classList.add('fade')
-      return 'のこりの 2つを くらべてみよう。'
-    }],help:()=>[{...fromQuestion(n.support),body:chunks(parts.slice(0,n.at).join('／'))}]}
-  return {...fromQuestion(x.question),explain:chunks(text),hints:[chunks(text,state.breakStage)],
-    help:()=>[{read:go=>readPage('もういちど 読もう',chunks(text,state.breakStage),'わかった',sentenceDelay(text),go)}]}
+function sentenceTask({ type, x }) {
+  const { text, next: n } = x,
+    parts = text.split('／')
+  if (type === 'whichBreak')
+    return {
+      title: '読みやすい 区切りは どれ？',
+      answer: text,
+      wrong: x.wrongBreaks,
+      format: (s) => chunks(s),
+      hints: [
+        '声に 出して 読もう。ことばの とちゅうで 切れて いないかな。',
+        ruby(parts[x.cue]) + ' で ひとかたまり。',
+      ],
+      help: () => [
+        {
+          title: 'さいしょの かたまりは どれ？',
+          body:
+            '「が」「を」「に」などは、前の ことばと いっしょだよ。<p class="passage">' +
+            chunks(text, 2) +
+            '</p>',
+          answer: parts[0],
+          wrong: x.firstWrong,
+          format: ruby,
+        },
+      ],
+    }
+  if (type === 'nextChunk')
+    return {
+      title: 'つぎに つづくのは？',
+      body:
+        '<p class="passage">' +
+        chunks(parts.slice(0, n.at).join('／')) +
+        ' □</p>',
+      answer: parts[n.at],
+      wrong: n.wrong,
+      format: ruby,
+      explain: chunks(text),
+      hints: [
+        '前の かたまりを もういちど 読もう。',
+        () => {
+          for (const b of document.querySelectorAll('.choice'))
+            if (b.lastChild.innerHTML === ruby(n.wrong[0]))
+              b.classList.add('fade')
+          return 'のこりの 2つを くらべてみよう。'
+        },
+      ],
+      help: () => [
+        {
+          ...fromQuestion(n.support),
+          body: chunks(parts.slice(0, n.at).join('／')),
+        },
+      ],
+    }
+  return {
+    ...fromQuestion(x.question),
+    explain: chunks(text),
+    hints: [chunks(text, state.breakStage)],
+    help: () => [
+      {
+        read: (go) =>
+          readPage(
+            'もういちど 読もう',
+            chunks(text, state.breakStage),
+            'わかった',
+            sentenceDelay(text),
+            go,
+          ),
+      },
+    ],
+  }
+}
+
+function chooseStory() {
+  const stories = material.stories.filter((x) => !x.retired)
+  const dict = catalog(stories, wordKey),
+    due = dueWords(state, dict, today())
+  const review = reviewScene(state, stories, due, wordKey)
+  const entries = stories
+    .map((story) => {
+      const record = state.stories[story.id]
+      const last =
+        Object.values(record?.scenes || {})
+          .map((x) => x.last)
+          .sort()
+          .at(-1) || ''
+      return {
+        story,
+        scene: nextScene(state, story),
+        last,
+        finished: record?.finishedDate,
+      }
+    })
+    .filter((e) => e.scene || e.story.totalScenes > e.story.scenes.length)
+    .sort((a, b) => b.last.localeCompare(a.last))
+  const visible = entries.filter((e, i) => i < 3 || e.last)
+  show(
+    '<h1>お話を えらぼう</h1>' +
+      visible
+        .map(
+          ({ story, scene, last, finished }, i) =>
+            `<section><h2>${ruby(story.title)}</h2>${finished && scene ? 'つづきが ふえたよ' : ''}
+    <p class="note">${ruby(story.credit)}</p>
+    ${
+      scene
+        ? `<p>${story.scenes.indexOf(scene) + 1}場面め ／ 全${story.totalScenes}場面</p>
+    <p>${ruby(scene.recap || story.talk)}</p>
+    <button class="primary" data-book="${i}">${last ? 'つづきを 読む' : 'はじめる'} →</button>`
+        : 'つづきは じゅんびちゅう'
+    }</section>`,
+        )
+        .join('') +
+      (review
+        ? '<section><h2>もういちど 練習</h2><button id="again">読んだ 場面で 練習する →</button></section>'
+        : '') +
+      '<button id="back" class="text-button">ホームへ</button>',
+  )
+  function play({ story, scene }, again) {
+    begin(3, storyPlan(scene, again, due, wordKey), {
+      story,
+      scene,
+      dict,
+      looked: new Set(),
+    })
+  }
+  $('#back').onclick = home
+  for (const b of document.querySelectorAll('[data-book]'))
+    b.onclick = () => play(visible[b.dataset.book], false)
+  if (review) $('#again').onclick = () => play(review, true)
+}
+function wordTask({ x, source, type }) {
+  const y = reading(x.word),
+    p = x.part
+  return {
+    title: 'なんて 読むかな？',
+    body:
+      '<p class="note">' +
+      (type === 'wordPreview' ? 'これから 出会う ことば' : 'ことばの 練習') +
+      '</p>' +
+      big(plain(x.word)) +
+      '<p>' +
+      x.phrase +
+      '</p>',
+    answer: y,
+    wrong: x.wrong,
+    hints: [x.meaning, dots(y), 'はじめの 音は「' + beats(y)[0] + '」'],
+    explain: ruby(x.word) + '　' + x.meaning,
+    help: () => [
+      {
+        title: 'どういう いみ？',
+        body: big(x.phrase),
+        answer: x.meaning,
+        wrong: shuffle(
+          [...source.words, ...source.spare].filter(
+            (w) => w.meaning !== x.meaning,
+          ),
+        )
+          .slice(0, 2)
+          .map((w) => w.meaning),
+      },
+      p
+        ? {
+            title:
+              '「' +
+              plain(x.word) +
+              '」の 中では、「' +
+              p.text +
+              '」を どう 読む？',
+            answer: p.yomi,
+            wrong: p.wrong,
+          }
+        : {
+            title: '声に 出して たたこう',
+            body: big(ruby(x.word)),
+            answer: beats(y).length,
+            explain: boxes(y),
+          },
+    ],
+  }
+}
+function annotated(line, current) {
+  const refs = []
+  let offset = 0
+  const html = chunks(line, state.breakStage, -1, (part) => {
+    const start = offset
+    offset += part.length
+    return part.replace(rubyPattern, (raw, a, b, c, d, i) => {
+      const w = wordAt(line, start + i, raw.length, run.dict)
+      const key = w ? wordKey(w) : wordKey({ word: raw })
+      const id = refs.push({ w, key }) - 1
+      const shown = state.settings.ruby === 'always' || run.looked.has(key)
+      const content =
+        '<ruby>' +
+        (a || c) +
+        '<rt' +
+        (shown ? '' : ' hidden') +
+        '>' +
+        (b || d) +
+        '</rt></ruby>'
+      return current && !shown
+        ? '<button data-lookup="' + id + '">' + content + '</button>'
+        : content
+    })
+  })
+  return { html, refs }
+}
+function readStory(step, i = 0) {
+  const lines = step.x,
+    last = i === lines.length - 1
+  const draw = () => {
+    const parts = lines.map((l, j) => annotated(l, j === i))
+    const output = parts
+      .map(
+        (p, j) =>
+          '<p class="' +
+          (j === i ? 'current' : 'other') +
+          '">' +
+          p.html +
+          '</p>',
+      )
+      .join('')
+    return { output, refs: parts[i].refs }
+  }
+  const view = draw()
+  readPage(
+    ruby(run.story.title),
+    view.output + '<div id="notice" class="note" role="status"></div>',
+    last ? '読めた' : 'つぎの 文へ',
+    sentenceDelay(lines[i]),
+    () => {
+      if (last) {
+        commitStep(step)
+        nextStep()
+      } else readStory(step, i + 1)
+    },
+  )
+  $('.passage').onclick = (e) => {
+    const b = e.target.closest('[data-lookup]')
+    if (!b) return
+    const { key, w } = view.refs[b.dataset.lookup]
+    if (run.looked.has(key)) return
+    run.looked.add(key)
+    state.collection.lookups++
+    if (w) changeWord(state, key, 'lookup', today())
+    save()
+    const updated = draw()
+    view.refs = updated.refs
+    $('.passage').innerHTML =
+      updated.output +
+      '<div id="notice" class="note" role="status">止まって しらべられたね</div>'
+    $('#read').focus({ preventScroll: true })
+  }
+}
+function storyQuestion(step) {
+  const q = step.x,
+    blocks = run.scene.blocks
+  const lines = q.evidence.map((r) => blocks[r.block][r.sentence])
+  const open = (highlight) => {
+    step.reread = true
+    $('#passages').open = true
+    if (highlight)
+      for (const p of document.querySelectorAll('[data-evidence]'))
+        p.className = 'current'
+    return highlight
+      ? 'しるしの ところを 読もう。'
+      : 'どの文に 書いて あったかな。'
+  }
+  return {
+    ...fromQuestion(q),
+    delay: 1500,
+    body:
+      '<details id="passages"><summary>本文を 見る</summary>' +
+      blocks
+        .map((block, b) =>
+          block
+            .map(
+              (l, i) =>
+                '<p ' +
+                (q.evidence.some((r) => r.block === b && r.sentence === i)
+                  ? 'data-evidence'
+                  : '') +
+                '>' +
+                chunks(l, state.breakStage) +
+                '</p>',
+            )
+            .join(''),
+        )
+        .join('') +
+      '</details>',
+    setup: () => {
+      $('#passages').ontoggle = (e) => {
+        if (e.target.open) step.reread = true
+      }
+    },
+    hints: [() => open(false), () => open(true)],
+    explain: lines.map((l) => chunks(l, state.breakStage)).join('<br>'),
+    help: () => [
+      {
+        read: (go) => {
+          step.reread = true
+          function again(i) {
+            readPage(
+              'ここを 読みなおそう',
+              chunks(lines[i], state.breakStage),
+              i === lines.length - 1 ? 'わかった' : 'つぎの 文へ',
+              sentenceDelay(lines[i]),
+              i === lines.length - 1 ? go : () => again(i + 1),
+            )
+          }
+          again(0)
+        },
+      },
+    ],
+  }
+}
+function confirmText(step) {
+  const q = {
+    ...confirmation(run.scene, step.x.confirm),
+    title: 'たしかめ　どの文に 書いてあるかな？',
+    body: ruby(step.x.q),
+    format: ruby,
+    delay: 1500,
+  }
+  ask(q, (answer) => {
+    step.confirmed = answer === q.answer
+    commitStep(step)
+    message(
+      step.confirmed ? 'そう、そのとおり！' : 'ここに 書いてあるよ',
+      solution(q),
+      nextStep,
+      true,
+    )
+  })
 }
