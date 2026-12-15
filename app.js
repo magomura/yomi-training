@@ -5,7 +5,7 @@ const {state,save}=recordStore(()=>window.localStorage,msg=>{
   $('aside').textContent=msg
 })
 const levels=['','音の かたまり','ことばの かたまり','ものがたりを 読もう']
-const available=1
+const available=2
 function show(html){
   $('main').innerHTML=html
   const title=$('main h1,main h2')
@@ -59,15 +59,15 @@ home()
 
 let run
 function start(level){
-  begin(level,soundsPlan(state,material))
+  begin(level,(level===2?sentencePlan:soundsPlan)(state,material))
 }
 function begin(level,steps,extra={}){
   run={level,steps,index:0,correct:0,graded:0,recovered:0,...extra}
   state.collection.pendingLevel=level
   save();nextStep()
 }
-function frame(body){
-  show(`<div class="row"><b>LEVEL ${run.level}</b><strong>${Math.min(10,run.index+1)} / 10 ステップ</strong></div>
+function frame(body,shown=run.index){
+  show(`<div class="row"><b>LEVEL ${run.level}</b><strong>${Math.min(10,shown+1)} / 10 ステップ</strong></div>
   ${bar(run.index)}<section>${body}</section><button id="exit" class="text-button">ここでおわる</button>`)
   $('#exit').onclick=()=>{
     if(!confirm('ここまでに する？'))return
@@ -90,6 +90,7 @@ function commitStep(step){
 function nextStep(){
   if(run.index===10)return finish()
   const step=run.steps[run.index]
+  if(step.type==="chunkRead")return readChunks(step.x.text,()=>mainTask(step))
   mainTask(step)
 }
 const big=t=>'<p class="expression">'+t+'</p>'
@@ -122,7 +123,7 @@ function soundTask({type,x}){
     }}
 }
 function mainTask(step){
-  const task=soundTask(step)
+  const task=step.x.next?sentenceTask(step):soundTask(step)
   ask(task,choice=>{
     const ok=choice===task.answer
     if(!ok&&!step.misses){
@@ -132,7 +133,7 @@ function mainTask(step){
     }
     if(!ok)step.misses=2
     commitStep(step)
-    message(ok?'○ せいかい！':'いっしょに 考えよう',solution(task),nextStep)
+    message(ok?'○ せいかい！':'いっしょに 考えよう',solution(task),nextStep,true)
   },step.misses?'もういちど やってみよう':'')
 }
 function solution(q){
@@ -148,8 +149,8 @@ function assist(tasks,back,i=0,attempt=0){
     message(ok?'そう、そのとおり！':'いっしょに 考えよう',solution(q),forward)
   },(attempt?'もういちど 考えてみよう':'ひとつずつ、たしかめよう')+'　'+(i+1)+' / '+tasks.length)
 }
-function message(title,body,go){
-  frame('<h2>'+title+'</h2><div class="feedback">'+body+'</div><button class="primary">次へ →</button>')
+function message(title,body,go,settled=false){
+  frame('<h2>'+title+'</h2><div class="feedback">'+body+'</div><button class="primary">次へ →</button>',run.index-Number(settled))
   if(run.index===10)$('#exit').remove()
   $('.primary').onclick=go
 }
@@ -202,3 +203,40 @@ document.addEventListener('keydown',e=>{
   const b=e.key==='Enter'?$('.primary'):e.key===' '?$('#hit,#read'):e.key==='Backspace'?$('#undo'):document.querySelectorAll('.choice')[+e.key-1]
   if(b){e.preventDefault();b.click()}
 })
+
+function ruby(s){
+  return s.replace(rubyPattern,(_,a,b,c,d)=>'<ruby>'+(a||c)+'<rt>'+(b||d)+'</rt></ruby>')
+}
+function chunks(s,stage=0,at=-1,render=ruby){
+  if(stage===2)return render(s.replaceAll('／',''))
+  return s.split('／').map((p,i)=>`<span class="chunk stage${stage} ${i===at?'active':''}">${render(p)}</span>`).join('')
+}
+function readPage(title,html,button,ms,next){
+  frame(`<h2>${title}</h2><div class="passage">${html}</div><div class="note" id="wait" role="status"></div><button class="primary" id="read">${button}</button>`)
+  const b=$('#read')
+  waitFor(ms,[b])
+  b.onclick=()=>{b.disabled=true;next()}
+}
+const sentenceDelay=s=>Math.min(8000,size(s)*120)
+function readChunks(s,next,i=0){
+  const parts=s.split('／'),stage=state.breakStage,last=stage===2||i===parts.length-1
+  readPage('声に 出して 読もう',chunks(s,stage,i),last?'読めた':'つぎの かたまり',
+    stage===2?sentenceDelay(s):Math.max(300,size(parts[i])*100),last?next:()=>readChunks(s,next,i+1))
+}
+function fromQuestion(q){
+  return {title:ruby(q.q),answer:q.choices[q.answer],wrong:q.choices.filter((_,i)=>i!==q.answer),format:ruby}
+}
+function sentenceTask({type,x}){
+  const {text,next:n}=x,parts=text.split('／')
+  if(type==='whichBreak')return {title:'読みやすい 区切りは どれ？',answer:text,wrong:x.wrongBreaks,
+    format:s=>chunks(s),hints:['声に 出して 読もう。ことばの とちゅうで 切れて いないかな。',ruby(parts[x.cue])+' で ひとかたまり。'],
+    help:()=>[{title:'さいしょの かたまりは どれ？',body:'「が」「を」「に」などは、前の ことばと いっしょだよ。<p class="passage">'+chunks(text,2)+'</p>',answer:parts[0],wrong:x.firstWrong,format:ruby}]}
+  if(type==='nextChunk')return {title:'つぎに つづくのは？',body:'<p class="passage">'+chunks(parts.slice(0,n.at).join('／'))+' □</p>',
+    answer:parts[n.at],wrong:n.wrong,format:ruby,explain:chunks(text),
+    hints:['前の かたまりを もういちど 読もう。',()=>{
+      for(const b of document.querySelectorAll('.choice'))if(b.lastChild.innerHTML===ruby(n.wrong[0]))b.classList.add('fade')
+      return 'のこりの 2つを くらべてみよう。'
+    }],help:()=>[{...fromQuestion(n.support),body:chunks(parts.slice(0,n.at).join('／'))}]}
+  return {...fromQuestion(x.question),explain:chunks(text),hints:[chunks(text,state.breakStage)],
+    help:()=>[{read:go=>readPage('もういちど 読もう',chunks(text,state.breakStage),'わかった',sentenceDelay(text),go)}]}
+}

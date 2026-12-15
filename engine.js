@@ -228,3 +228,10 @@ function settle(s,run,step,date){
   return true
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{settle,shuffle,soundsPlan,weak,plan})
+function sentencePlan(s,d,rng=Math.random){
+  const all=['beat','pick','split']
+  const trouble=all.filter(t=>weak(s.types[t]))
+  const pick=()=>shuffle(trouble.length?trouble:all,rng)[0]
+  return plan(s,d,[pick(),pick(),'whichBreak','whichBreak','nextChunk','nextChunk',...Array(4).fill('chunkRead')],rng)
+}
+if(typeof module!=='undefined')module.exports.sentencePlan=sentencePlan

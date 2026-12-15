@@ -44,3 +44,12 @@ aside{background:#fff0da}
 .choice[aria-pressed=true]{background:var(--light);border-color:var(--main)}
 .choice[aria-pressed=true] small:before{content:'✓ ';color:var(--main)}
 #hint:not(:empty){padding:10px;background:#fff0da;border-radius:10px;margin-top:12px}
+.passage{font-size:22px;letter-spacing:.04em;line-height:2.3;overflow-wrap:anywhere}
+.chunk{display:inline-block;max-width:100%;position:relative;line-height:2.3}
+.chunk+.chunk{margin-left:.6em}
+.chunk+.stage0:before{content:"";position:absolute;left:-.3em;top:20%;height:60%;border-left:1px solid #87a4ad}
+rt{color:var(--muted);font-size:.5em}
+.choice span{min-width:0;overflow-wrap:anywhere}
+.fade{color:var(--muted);text-decoration:line-through}
+@media(min-width:768px){.passage{font-size:24px}}
+@media(max-width:360px){.passage{font-size:20px}}
