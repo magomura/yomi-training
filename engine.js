@@ -305,6 +305,54 @@ function tally(r, success) {
 const milestones = [1, 2, 3, 5, 7, 10, 14, 18]
 const discoveries = ['rare-0', 'rare-1', 'rare-2', 'rare-3']
 
+function ticketDay(t, date) {
+  if (t.day === date) return
+  t.day = date
+  t.earnedToday = t.playedToday = 0
+}
+
+function awardTicket(t, run, date) {
+  ticketDay(t, date)
+  if (t.earnedToday >= 3) return 'limit'
+  if (run.level === 3) {
+    const questions = run.steps?.filter((step) => step.type === 'question' && step.done) || []
+    const solved = (q) => (q.misses ?? 0) < 2
+    if (questions.length !== 2 || !questions.some(solved) ||
+        !questions.every((q) => solved(q) || q.confirmed === true)) return 'practice'
+  } else if (run.correct + (run.recovered || 0) < 5) return 'practice'
+  t.held++
+  t.earnedToday++
+  t.totalEarned++
+  return 'earned'
+}
+
+function unlockStages(s) {
+  const opened = []
+  const stages = s.game.runner.unlocked
+  if (s.collection.completed >= 5 && !stages.includes(2)) opened.push(2)
+  if (Object.values(s.stories).some((b) => b.finishedDate) && !stages.includes(3))
+    opened.push(3)
+  stages.push(...opened)
+  return opened
+}
+
+function listenAward(s) {
+  const c = s.collection
+  if (s.listened.total >= 5 && !c.owned.includes('listen')) {
+    c.owned.push('listen')
+    c.lastAwards.push('listen')
+  }
+}
+function listenedOnce(s, run, date) {
+  if (run.index !== 10 || run.listened) return false
+  run.listened = true
+  s.listened.total++
+  s.listened.lastDate = date
+  s.listened.bonusPending = true
+  listenAward(s)
+  return true
+}
+
 // 10ステップの決着からだけ呼ぶ。試用中の達成分は拾い、抽選は今回分だけ。
 function collect(s, date, rng) {
   const c = s.collection
@@ -334,6 +382,7 @@ function collect(s, date, rng) {
   if (s.studyDays >= 10) give('days')
   c.owned.push(...awards)
   c.lastAwards = awards
+  listenAward(s)
 }
 
 function settle(s, run, step, date, rng = Math.random) {
@@ -382,21 +431,23 @@ function settle(s, run, step, date, rng = Math.random) {
   }
   run.index++
   if (run.index === 10) {
-    if (l === 3) {
-      const finished = s.stories[run.story.id]?.finishedDate
-      completeScene(s, run.story, run.scene, date)
-      run.newBook = !finished && Boolean(s.stories[run.story.id].finishedDate)
-    }
     c.completed++
     c.pendingLevel = null
     s.levelDone[l]++
     c.streaks[l] = run.correct === run.graded ? c.streaks[l] + 1 : 0
     c.best[l] = Math.max(c.best[l], c.streaks[l])
-    collect(s, date, rng)
     s.recent = [
       { level: l, correct: run.correct, graded: run.graded, date },
       ...s.recent,
     ].slice(0, 5)
+    if (l === 3) {
+      const finished = s.stories[run.story.id]?.finishedDate
+      completeScene(s, run.story, run.scene, date)
+      run.newBook = !finished && Boolean(s.stories[run.story.id].finishedDate)
+    }
+    collect(s, date, rng)
+    run.ticket = awardTicket(s.tickets, run, date)
+    run.opened = unlockStages(s)
     if (l < 3 && s.levelDone[l] >= 3 && run.correct >= 8)
       s.recommended = Math.max(s.recommended, l + 1)
     if (l === 2)
@@ -411,7 +462,7 @@ function settle(s, run, step, date, rng = Math.random) {
   return true
 }
 if (typeof module !== 'undefined')
-  Object.assign(module.exports, { settle, shuffle, soundsPlan, weak, plan })
+  Object.assign(module.exports, { ticketDay, listenedOnce, settle, shuffle, soundsPlan, weak, plan })
 function sentencePlan(s, d, rng = Math.random) {
   const all = ['beat', 'pick', 'split']
   const trouble = all.filter((t) => weak(s.types[t]))

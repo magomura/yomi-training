@@ -508,3 +508,104 @@ article.passage [data-lookup] {
     font-size: 14px;
   }
 }
+
+.ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff2d9;
+  color: #83451e;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin: 16px 0 10px;
+  font-weight: 700;
+}
+.ticket b {
+  font-size: clamp(16px, 4vw, 20px);
+  padding-left: 12px;
+  border-left: 2px dashed #d89254;
+}
+.ticket-note {
+  margin-top: 18px;
+  color: #874824;
+  font-weight: bold;
+}
+#listen, .jump {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#listen span { font-size: 14px; }
+#listen.holding {
+  background: linear-gradient(#ffdda2, #ffdda2) no-repeat left / 100% 100% var(--light);
+  animation: pressing 2s linear;
+}
+@keyframes pressing {
+  from { background-size: 0 100%; }
+}
+.stage {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  background: white;
+  border: 1px solid #dce5dd;
+  box-shadow: 0 5px 14px #274a360a;
+}
+.stage:disabled { opacity: 1; background: #ebefec; color: var(--muted); }
+.stage small { font-size: 14px; }
+.stage svg, section > svg[viewBox="0 0 720 410"], .jump svg {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+}
+.padlock {
+  display: block;
+  position: relative;
+  margin: 12px auto 0;
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  background: #839992;
+}
+.padlock::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: -15px;
+  width: 14px;
+  height: 16px;
+  border: 4px solid #839992;
+  border-radius: 14px 14px 0 0;
+}
+#stopGame { width: auto; margin: 0; }
+#stopGame + h2 { font-size: 19px; margin: 0; }
+body:has(#runner) { max-width: 940px; padding: 10px; }
+body:has(#runner) :is(header, footer) { display: none; }
+#runner { max-width: min(100%, 145svh); margin: 0 auto 12px; }
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #9b561b;
+  font-size: 20px;
+}
+.hearts { color: #c54940; }
+.hud progress { min-width: 0; flex: 1; accent-color: var(--main); }
+.jump {
+  padding: 0;
+  overflow: hidden;
+  background: var(--main);
+  color: white;
+  font-size: 21px;
+}
+.jump svg { border-radius: 0; pointer-events: none; }
+.jump span { display: block; padding: 12px; }
+@media (max-height: 540px) and (orientation: landscape) {
+  #runner { max-width: calc((100svh - 110px) * 1.75); }
+  .jump span, #runner + p { display: none; }
+  .jump { display: block; margin-top: 0; }
+}
