@@ -95,3 +95,15 @@ test('S-11 complete material preserves all prior values, stage 3 waits for final
   a.ok(loaded.collection.owned.includes('book1'))
   a.deepEqual(loaded.game.runner.unlocked, [1, 3])
 })
+
+test('マーク別の記録を復元し、不正な内訳を検出する', () => {
+  const s = fresh()
+  const last = { stars: 154, combo: 154, defeated: 46, gates: 4, chest: true }
+  const stage = { plays: 1, best: 159, cleared: true, players: [null, { top: last, last }, null] }
+  s.game.runner.stages[1] = stage
+  a.deepEqual(restore(JSON.stringify(s)), s)
+  for (const bad of [{ combo: 155 }, { defeated: -1 }, { chest: 1 }, { gates: 5 }]) {
+    stage.players[1].last = { ...last, ...bad }
+    a.throws(() => restore(JSON.stringify(s)))
+  }
+})

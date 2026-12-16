@@ -104,6 +104,18 @@ function shape(x, ref) {
   if (typeof ref === 'number') return count(x)
   return ref === null || typeof x === typeof ref
 }
+// 旧版のステージにはマーク別の記録がない。
+function validPlayers(players) {
+  if (players === undefined) return true
+  function result(r) {
+    return object(r) && count(r.stars) && r.stars <= 154 &&
+      count(r.combo) && r.combo <= r.stars && count(r.gates) && r.gates <= 4 &&
+      count(r.defeated) && r.defeated >= 10 * r.gates && r.defeated <= 200 &&
+      typeof r.chest === 'boolean'
+  }
+  return Array.isArray(players) && players.length === 3 &&
+    players.every((p) => p === null || (object(p) && result(p.top) && result(p.last)))
+}
 function validState(x) {
   if (!shape(x, fresh())) return false
   const { collection: c, tickets: t } = x
@@ -130,7 +142,7 @@ function validState(x) {
     x.game.runner.unlocked.every((n) => count(n) && n > 0) &&
     Object.values(x.game.runner.stages).every((stage) =>
       object(stage) && count(stage.plays) && count(stage.best) &&
-      typeof stage.cleared === 'boolean'
+      typeof stage.cleared === 'boolean' && validPlayers(stage.players)
     ) &&
     new Set(c.owned).size === c.owned.length &&
     t.earnedToday <= 3 &&

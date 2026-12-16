@@ -5,9 +5,11 @@ const snapshot = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('yomi-t
 async function shot(p, name) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   assert.doesNotMatch(await p.textContent('main'), /undefined|《|》/)
-  if (process.env.YOMI_SHOTS) await p.screenshot({
-    path: process.env.YOMI_SHOTS + '/' + name + p.viewportSize().width + '.png', fullPage: true,
-  })
+  if (process.env.YOMI_SHOTS)
+    await p.screenshot({
+      path: process.env.YOMI_SHOTS + '/' + name + p.viewportSize().width + '.png',
+      fullPage: true,
+    })
 }
 
 async function controls(p) {
@@ -22,7 +24,9 @@ async function controls(p) {
     }
     const story = structuredClone(material.stories[0])
     story.id = 'test-kitakaze'
-    story.scenes.forEach((s,i) => { s.id = 'test-kitakaze-' + (i+1) })
+    story.scenes.forEach((s, i) => {
+      s.id = 'test-kitakaze-' + (i + 1)
+    })
     const scene = story.scenes[0]
     for (const sc of story.scenes) completeScene(state, story, sc, today())
     state.collection.completed = 5
@@ -54,7 +58,7 @@ async function controls(p) {
   assert.equal(saved.tickets.held, 1)
   assert.equal(saved.collection.completed, 6)
   assert.equal(saved.collection.dailyDraws, 1)
-  assert.deepEqual(saved.game.runner.unlocked, [1,2,3])
+  assert.deepEqual(saved.game.runner.unlocked, [1, 2, 3])
   assert.match(await p.textContent('.ticket-note'), /1まい/)
   assert.match(await p.textContent('main'), /ステージ 2.*ステージ 3/s)
   await shot(p, 'reward')
@@ -99,25 +103,40 @@ async function controls(p) {
   const used = await snapshot(p)
   assert.deepEqual(used.tickets, { ...listened.tickets, held: 1, playedToday: 1, totalUsed: 1 })
   assert.equal(used.listened.bonusPending, false)
-  await p.waitForSelector('.chest')
-  assert.equal(await p.locator('.chest').count(), 1)
+  await p.waitForSelector('canvas')
+  await p.tap('#wave')
+  assert.match(await p.textContent('#waveText'), /ためて/)
   await p.waitForTimeout(540)
   await shot(p, 'sail')
-  for (const press of [() => p.click('.jump'), () => p.tap('.jump'), () => p.keyboard.press('Space')]) {
+  await p.click('#pauseGame')
+  assert.match(await p.textContent('#go'), /つづける/)
+  await p.click('#go')
+  for (const press of [
+    () => p.click('.jump'),
+    () => p.tap('.jump'),
+    () => p.keyboard.press('Space'),
+  ]) {
     await press()
     await p.waitForTimeout(190)
-    assert.notEqual(await p.getAttribute('.boat','transform'), 'translate(124 320)')
+    assert.ok(await p.isVisible('canvas'))
     await p.waitForTimeout(890)
   }
-  await p.evaluate(() => { today = () => '2099-01-01' })
+  await p.evaluate(() => {
+    today = () => '2099-01-01'
+  })
   await p.click('#stopGame')
   assert.match(await p.textContent('h1'), /ここまで/)
   const result = await snapshot(p)
   assert.equal(result.game.runner.stages[1].plays, 1)
-  assert.deepEqual(result.tickets, { ...used.tickets, playedToday: 0, earnedToday: 0, day: '2099-01-01' })
+  assert.deepEqual(result.tickets, {
+    ...used.tickets,
+    playedToday: 0,
+    earnedToday: 0,
+    day: '2099-01-01',
+  })
   assert.deepEqual(result.collection, used.collection)
   assert.deepEqual(result.stories, used.stories)
-  await p.click('.primary')
+  await p.click('#go')
   await p.click('#play')
   await p.click('[data-stage="2"]')
   await p.click('#startGame')
@@ -135,7 +154,7 @@ async function limits(p) {
     state.tickets.playedToday = state.tickets.earnedToday = 3
     state.tickets.day = today()
     run = { level: 1, index: 9, graded: 9, correct: 9, recovered: 0 }
-    commitStep({type: 'beat', x: {}})
+    commitStep({ type: 'beat', x: {} })
     finish()
   })
   assert.ok(await p.isDisabled('#play'))
@@ -143,9 +162,10 @@ async function limits(p) {
   await p.evaluate(() => {
     state.tickets.day = '2025-12-01'
     refreshTickets()
-    if ($('#play').disabled || !$('#listen') || state.tickets.held !== 5) throw Error('day rollover')
+    if ($('#play').disabled || !$('#listen') || state.tickets.held !== 5)
+      throw Error('day rollover')
     run = { level: 2, index: 9, graded: 9, correct: 2, recovered: 0 }
-    commitStep({type: 'beat', x: {}})
+    commitStep({ type: 'beat', x: {} })
     finish()
   })
   assert.match(await p.textContent('.ticket-note'), /おやすみ.*ステップ/s)
@@ -157,7 +177,9 @@ async function limits(p) {
   await p.click('#play')
   assert.equal(await p.locator('.stage:disabled').count(), 2)
   await p.click('[data-stage="1"]')
-  await p.evaluate(() => { state.tickets.playedToday = 3 })
+  await p.evaluate(() => {
+    state.tickets.playedToday = 3
+  })
   await p.click('#startGame')
   assert.match(await p.textContent('[role=alert]'), /3かい/)
   await p.evaluate(() => {
@@ -165,7 +187,9 @@ async function limits(p) {
     state.listened.bonusPending = true
     save()
     playground()
-    Storage.prototype.setItem = () => { throw Error('quota') }
+    Storage.prototype.setItem = () => {
+      throw Error('quota')
+    }
   })
   const before = await snapshot(p)
   await p.click('[data-stage="1"]')
@@ -184,21 +208,22 @@ async function field(p) {
   await p.goto(url)
   await p.evaluate(() => {
     state.tickets.held = 1
-    state.game.runner.unlocked = [1,3]
+    state.game.runner.unlocked = [1, 3]
     state.listened.bonusPending = true
     home()
   })
   await p.click('#play')
   await p.click('[data-stage="3"]')
   await p.click('#startGame')
-  await p.waitForSelector('.chest')
+  await p.waitForSelector('canvas')
   await p.waitForTimeout(1100)
   await shot(p, 'field')
-  const size = await p.locator('.jump svg').boundingBox()
+  const size = await p.locator('canvas').boundingBox()
   assert.ok(size.width <= p.viewportSize().width && size.width >= 290)
   await p.click('#stopGame')
   const result = await snapshot(p)
-  assert.equal(result.game.runner.stages[3].best, 1)
+  assert.ok(result.game.runner.stages[3].best > 0)
+  assert.equal(result.game.runner.stages[3].players, undefined)
   assert.equal(result.tickets.held, 0)
   assert.equal(result.listened.bonusPending, false)
 }
@@ -206,82 +231,177 @@ async function field(p) {
 async function timing(p) {
   await p.goto(url)
   const timings = await p.evaluate(() => {
-    let now, draw
-    window.requestAnimationFrame = (callback) => { draw = callback; return 1 }
-    window.cancelAnimationFrame = () => { draw = null }
+    let now, frame
+    window.requestAnimationFrame = (fn) => {
+      frame = fn
+      return 1
+    }
+    window.cancelAnimationFrame = () => {
+      frame = null
+    }
     performance.now = () => now
-    function heightAfterPress(length) {
-      now = 0
-      const game = YomiGames.runner
-      game.start($('main'), { stage: 1 }, () => {})
-      const key = (type) => $('.jump').dispatchEvent(new KeyboardEvent(type, { bubbles: true, code: 'Space' }))
-      key('keydown')
-      now = length
-      key('keyup')
-      now = 500
-      draw(now)
-      const y = $('.boat').transform.baseVal.getItem(0).matrix.f
-      game.stop()
-      return 320 - y
-    }
-    if (heightAfterPress(450) <= heightAfterPress(50)) throw Error('jump height')
-    function play(stage, hz, jump) {
-      const duration = [0,120,135,150][stage]
-      now = 0
-      const results = [], points = []
-      const box = $('main')
-      const game = YomiGames.runner
-      game.start(box, { stage, reducedMotion: true, bonus: true }, (r) => results.push(r))
-      let next = 7000, i = 0
-      for (let f = 1; f <= duration * hz && draw; f++) {
-        now = f * 1000 / hz
-        if (jump && now === next - 500)
-          $('.jump').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Space' }))
-        if (jump && now === next) {
-          $('.jump').dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, code: 'Space' }))
-          next += (7 - stage) * 1000 + [0,1200,400,2000,0,700][i++ % 6]
+    Math.random = () => 0.9
+    // 実描画は controls と field で確認。ここでは仮想時計と入力だけを変える。
+    const noop = () => {}
+    const ctx = new Proxy(
+      { createLinearGradient: () => ({ addColorStop: noop }) },
+      { get: (obj, k) => obj[k] || noop },
+    )
+    HTMLCanvasElement.prototype.getContext = () => ctx
+    function advance(hz, actions, duration) {
+      actions.sort((a, b) => a[0] - b[0])
+      const start = now
+      for (let i = 1; frame && i <= duration * hz; i++) {
+        while (actions.length && actions[0][0] <= i / hz) {
+          const [time, code] = actions.shift()
+          now = start + time * 1000
+          window.dispatchEvent(new KeyboardEvent('keydown', { code }))
         }
-        draw(now)
-        if (!draw || f % hz === 0 || now === 6800)
-          points.push([$('.boat').getAttribute('transform'), $('.score').textContent,
-            $('.hearts').textContent, $('.star')?.getAttribute('transform'), $('progress').value])
+        now = start + (i * 1000) / hz
+        frame?.(now)
       }
-      if ($('.clouds').hasAttribute('transform') || $('.ripples').hasAttribute('transform'))
-        throw Error('reduced motion')
-      if (box.getAnimations({ subtree: true }).length || $('.jump svg').hasAttribute('transform') ||
-          box.querySelector('animate, animateTransform, audio')) throw Error('K-5')
-      game.stop()
-      return { now, results, points }
     }
-    return [1,2,3].map((stage) => ({
-      slow: play(stage, 30, true), fast: play(stage, 120, true), crash: play(stage, 30, false),
+    function jumps(actions, t, high) {
+      if (high) actions.push([t - 0.755, 'Space'])
+      actions.push([t - 0.415, 'Space'])
+    }
+    function play(stage, hz, wave, app = false) {
+      now = 0
+      const rounds = [],
+        results = [],
+        actions = []
+      const box = $('main')
+      if (app) {
+        state.tickets.held = 2
+        state.listened.bonusPending = true
+        playground()
+        $('[data-player="1"]').click()
+        $('[data-stage="1"]').click()
+        $('#startGame').click()
+      } else {
+        YomiGames.runner.start(
+          box,
+          { stage, bonus: true, reducedMotion: true, onCourseEnd: (r) => rounds.push(r) },
+          (r) => results.push(r),
+        )
+      }
+      function pack(s, start, interval) {
+        Array.from(s).forEach((type, i) => {
+          if (type !== 'p') jumps(actions, start + i * interval, type === 'a')
+        })
+      }
+      pack('cpaccpap', 2.8, 1.74)
+      for (const [j, s] of ['capcacpacp', 'apcapccaca'].entries()) {
+        const order =
+          stage === 2 ? [...s].reverse().join('') : stage === 3 ? s.slice(3) + s.slice(0, 3) : s
+        pack(order, 17.3 + j * 15.6, j ? 1.48 : 1.54)
+      }
+      if (wave) for (const t of [10.72, 21.15, 32, 43.86]) actions.push([t - 1.27, 'KeyX'])
+      advance(hz, actions, 48)
+      const end = now,
+        title = $('h1').textContent
+      if (wave && !$('#alt').hidden) {
+        $('#go').click()
+        // 固定乱数での船長の6回分。低いスミの連続は1回で越える。
+        let base = 0
+        for (const [delay, pattern] of [
+          [3.11, [[0], [1.52]]],
+          [2.07, [[1.24], [2.58, true]]],
+          [
+            2.88,
+            [
+              [0, true],
+              [2.5, false, true],
+              [3.88, true],
+            ],
+          ],
+          [1.84, [[0, true], [1.46, false, true], [2.84]]],
+          [2.72, [[0], [2.244, true], [3.704]]],
+          [
+            1.68,
+            [
+              [1.122, false, true],
+              [3.594, true],
+            ],
+          ],
+        ]) {
+          base += delay
+          for (const [dt, high, pair] of pattern)
+            jumps(actions, base + dt + (pair ? 0.135 : 0), high)
+          base = Math.ceil((base + pattern.at(-1)[0] + 0.63) * 120) / 120
+        }
+        advance(hz, actions, 60)
+      }
+      return { end, title, rounds, results, boss: $('h1').textContent }
+    }
+    const data = [1, 2, 3].map((stage) => ({
+      slow: play(stage, 30, true),
+      fast: play(stage, 120, true),
+      crash: play(stage, 30, false),
     }))
+    play(1, 30, true, true)
+    return data
   })
-  for (const [i, {slow,fast,crash}] of timings.entries()) {
+  for (const { slow, fast, crash } of timings) {
+    console.log('48s 30/120 Hz', slow.rounds[0].points, slow.boss, crash.end)
     assert.deepEqual(slow, fast)
-    assert.equal(slow.now, [120000,135000,150000][i])
+    assert.equal(slow.end, 48000)
+    assert.equal(slow.rounds.length, 1)
+    const r = slow.rounds[0]
+    assert.equal(r.stars, 154)
+    assert.equal(r.combo, 154)
+    assert.equal(r.gates, 4)
+    assert.equal(r.points, (308 + r.defeated) * 100 + 500)
+    assert.match(slow.title, /パーフェクト/)
     assert.equal(slow.results.length, 1)
-    assert.ok(slow.results[0].cleared)
-    assert.equal(crash.results.length, 1)
+    assert.equal(slow.results[0].bossWon, true)
+    assert.equal(crash.end, 32000)
     assert.equal(crash.results[0].cleared, false)
-    assert.equal(crash.points.at(-1)[2], '♡♡♡')
-    assert.equal(crash.points[4][1], '★ 6')
-    console.log('PASS U-25 30/120 Hz', slow.now, slow.results)
+    assert.equal(crash.rounds[0].gates, 0)
   }
+  await p.reload()
+  const saved = await snapshot(p)
+  assert.equal(saved.tickets.totalUsed, 1)
+  const stage = saved.game.runner.stages[1]
+  assert.equal(stage.plays, 1)
+  const record = stage.players[1]
+  assert.deepEqual(record.top, record.last)
+  assert.equal(record.top.combo, 154)
+  assert.equal(stage.players[0], null)
+  await p.click('#play')
+  await p.click('[data-player="1"]')
+  assert.match(await p.textContent('[data-stage="1"]'), /ベスト .* pt/)
+  await p.click('[data-player="2"]')
+  assert.match(await p.textContent('[data-stage="1"]'), /きろくなし/)
 }
-
 ;(async () => {
   const browser = await launch()
   try {
     const errors = []
-    for (const [width, check] of [[390, controls], [320, limits], [320, field], [1280, field], [1280, timing]]) {
-      const p = await browser.newPage({viewport: {width, height: 844}, hasTouch: true})
-      p.on('pageerror', (e) => { errors.push(e.message); console.log(e.message) })
-      p.on('request', (r) => { if (!r.url().startsWith('file:')) errors.push(r.url()) })
+    for (const [width, check] of [
+      [390, controls],
+      [320, limits],
+      [320, field],
+      [1280, field],
+      [1280, timing],
+    ]) {
+      const p = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: true })
+      p.on('pageerror', (e) => {
+        errors.push(e.message)
+        console.log(e.message)
+      })
+      p.on('request', (r) => {
+        if (!r.url().startsWith('file:')) errors.push(r.url())
+      })
       p.setDefaultTimeout(5000)
       await check(p)
       await p.close()
     }
     assert.deepEqual(errors, [])
-  } finally { await browser.close() }
-})().catch((e) => { console.error(e); process.exitCode = 1 })
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

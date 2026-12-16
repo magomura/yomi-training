@@ -557,7 +557,7 @@ article.passage [data-lookup] {
 }
 .stage:disabled { opacity: 1; background: #ebefec; color: var(--muted); }
 .stage small { font-size: 14px; }
-.stage svg, section > svg[viewBox="0 0 720 410"], .jump svg {
+.stage svg, section > svg[viewBox="0 0 720 410"] {
   width: 100%;
   border-radius: 12px;
   display: block;
@@ -586,26 +586,44 @@ article.passage [data-lookup] {
 body:has(#runner) { max-width: 940px; padding: 10px; }
 body:has(#runner) :is(header, footer) { display: none; }
 #runner { max-width: min(100%, 145svh); margin: 0 auto 12px; }
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: #9b561b;
-  font-size: 20px;
+.players, #buttons, #controls { display: flex; gap: 8px; }
+.players button { padding: 8px 2px; font-size: clamp(14px,4vw,19px); }
+.players [aria-pressed=true], #jump { background: #126886; color: white; }
+#pauseGame, #buttons button { width: auto; margin: 0; }
+#runner [hidden], #stopGame[hidden], #pauseGame[hidden],
+body:has(#overlay:not([hidden])) #pauseGame,
+body:has(#alt:not([hidden])) #stopGame { display: none; }
+#sea { position: relative; border-radius: 16px; overflow: hidden; background: #082448; }
+#runner canvas { width: 100%; display: block; cursor: pointer; }
+#sea, #controls button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#controls button { position: relative; isolation: isolate; overflow: hidden; border: 0; padding: 10px 4px; min-height: 66px; font-size: clamp(15px,3.5vw,20px); }
+#controls kbd { margin-right: .5em; background: #0002; padding: 2px 6px; border-radius: 5px; }
+#wave { background: #cee2ee; color: #0a3153; }
+#wave::before { content: ''; position: absolute; inset: 0; width: var(--load); background: #67edd8; z-index: -1; }
+#wave.rainbow::before { background: linear-gradient(105deg,#ffa1ba,#ffe573,#78ffda,#a7caff); }
+.gameGuide { font-size: 15px; }
+#overlay {
+  position: absolute; inset: 0; background: linear-gradient(90deg,#071e40f5,#092b51dd 45%,transparent 72%);
+  padding: 4%; display: flex; flex-direction: column; align-items: start; justify-content: center;
+  gap: clamp(5px,1vw,14px); text-align: left; color: white; font-weight: bold;
 }
-.hearts { color: #c54940; }
-.hud progress { min-width: 0; flex: 1; accent-color: var(--main); }
-.jump {
-  padding: 0;
-  overflow: hidden;
-  background: var(--main);
-  color: white;
-  font-size: 21px;
+#overlay h1 { color: white; font-size: clamp(19px,3.7vw,42px); line-height: 1.18; margin: 0; }
+#overlay em, #note b { color: #ffdf65; font-style: normal; }
+#note { margin: 0; line-height: 1.55; font-size: clamp(13px,1.8vw,19px); }
+#note b, #note small { display: block; }
+#flag, #note small { color: #94ffea; font-size: clamp(12px,1.5vw,16px); }
+#buttons button { padding: .55em 1em; font-size: clamp(14px,2vw,20px); min-height: 44px; }
+#go { background: #ffdc52; color: #102f4d; border-color: #ffc433; }
+@media(max-width: 670px) {
+  #controls kbd { display: none; }
+  #overlay { position: relative; background: #082448; }
+  #sea:has(#overlay:not([hidden])) canvas { width: 64%; margin-left: auto; }
+  #runner .gameGuide { font-size: 13px; }
 }
-.jump svg { border-radius: 0; pointer-events: none; }
-.jump span { display: block; padding: 12px; }
 @media (max-height: 540px) and (orientation: landscape) {
-  #runner { max-width: calc((100svh - 110px) * 1.75); }
-  .jump span, #runner + p { display: none; }
-  .jump { display: block; margin-top: 0; }
+  #runner { max-width: calc((100svh - 132px) * 1.8); }
+  #controls button { min-height: 44px; margin: 4px 0; }
+  .gameGuide { display: none; }
+  #overlay { position: relative; background: #082448; }
+  #sea:has(#overlay:not([hidden])) canvas { display: none; }
 }

@@ -955,6 +955,7 @@ function playLink(summary = false) {
     <button id="play" ${reason ? 'disabled' : ''}>あそびばへ →</button>`
 }
 
+let selectedPlayer = 0
 function playground(error = '') {
   const game = YomiGames.runner
   const reason = error || playBlock()
@@ -963,17 +964,29 @@ function playground(error = '') {
     <div class="ticket">チケット ${t.held}まい <b>今日《きょう》 あと ${3 - t.playedToday}かい</b></div>
     ${reason ? '<p role="alert">' + reason + '</p>' : ''}
     ${state.listened.bonusPending ? '<p>つぎは 金色《きんいろ》の たからばこが でるよ！</p>' : ''}
+    <p>きろくを のこす マークを えらぼう</p>
+    <div class="players">${game.avatars.map((name, i) =>
+      `<button data-player="${i}" aria-pressed="${selectedPlayer === i}">${name}</button>`
+    ).join('')}</div>
     ${game.stages.map((n) => {
       const open = state.game.runner.unlocked.includes(n)
       const hint = n === 2 ? '10ステップを 5かい おえよう' : 'お話《はなし》を 1つ よみおえよう'
-      const best = state.game.runner.stages[n]?.best || 0
+      const record = state.game.runner.stages[n]?.players?.[selectedPlayer]
+      const score = record ? 'ベスト ' + game.points(record.top) + ' pt<br>まえ ' + game.points(record.last) + ' pt' : 'きろくなし'
       return `<button class="stage" data-stage="${n}" ${!open || reason ? 'disabled' : ''}>
         ${open ? game.preview(n) : '<span class="padlock" aria-label="かぎ"></span>'}
         <span><small>ステージ ${n}</small><br>${open ? game.titles[n] : 'おたのしみ'}
-        <br><small>${open ? 'さいこう ★ ' + best : hint}</small></span></button>`
+        <br><small>${open ? score : hint}</small></span></button>`
     }).join('')}
     <button id="back">ホームへ</button>`)
   $('#back').onclick = home
+  for (const b of document.querySelectorAll('[data-player]')) {
+    b.onclick = () => {
+      selectedPlayer = Number(b.dataset.player)
+      playground(error)
+      $(`[data-player="${selectedPlayer}"]`).focus()
+    }
+  }
   for (const b of document.querySelectorAll('[data-stage]:enabled'))
     b.onclick = () => confirmPlay(Number(b.dataset.stage))
 }
@@ -982,7 +995,9 @@ function confirmPlay(stage) {
   const game = YomiGames.runner
   show(`<section><p class="eyebrow">ステージ ${stage}</p><h1>${game.titles[stage]}</h1>
     ${game.preview(stage)}
-    <p>おすと ジャンプ！ 長《なが》く おすと たかく とぶよ。岩《いわ》を よけて、星《ほし》を あつめよう。</p>
+    <p>${game.avatars[selectedPlayer]}　48びょうで ゴール！ そのあと ボスに いどめるよ。</p>
+    <p>カニは １かい、タコの あしは ２だんジャンプ。フグは くぐろう。</p>
+    <p>★16こで にじのウェーブ！ おおむれが きたら「いま！」で おそう。おおむれは バリアを とおるよ。</p>
     <h2>チケットを 1まい つかって あそぶ？</h2>
     <button id="startGame" class="primary">あそぶ</button>
     <button id="cancelGame">やめる</button></section>`)
@@ -1007,27 +1022,39 @@ function confirmPlay(stage) {
       return playground('いまは あそびばを ひらけません')
     }
     show(`<div class="row"><button id="stopGame" class="text-button">やめる</button>
-      <h2>${game.titles[stage]}</h2></div>
-      <div id="runner"></div>
-      <p class="lead">画面《がめん》を おすか、スペースキーで ジャンプ！</p>`)
+      <h2>${game.titles[stage]}</h2>
+      <button id="pauseGame" class="text-button">きゅうけい</button></div>
+      <div id="runner"></div>`)
     $('#stopGame').onclick = () => game.stop()
+    $('#pauseGame').onclick = () => game.pause()
+    const player = selectedPlayer
     game.start($('#runner'), {
-      stage, bonus, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    }, gameResult)
+      stage, bonus, player, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onCourseEnd: (round) => saveCourse(stage, player, round),
+    }, () => {
+      $('#stopGame').hidden = $('#pauseGame').hidden = $('#alt').hidden = true
+      $('#go').onclick = home
+    })
   }
 }
 
-function gameResult({ stage, score, cleared }) {
+// 通常コースの決着だけを記録。ボス戦は同じチケットのおまけ。
+function saveCourse(stage, player, round) {
   const r = (state.game.runner.stages[stage] ??= { plays: 0, best: 0, cleared: false })
   r.plays++
-  r.best = Math.max(score, r.best)
-  r.cleared ||= cleared
+  r.best = Math.max(round.stars + (round.chest ? 5 : 0), r.best)
+  r.cleared ||= round.cleared
+  const points = YomiGames.runner.points
+  let top = r.players?.[player]?.top
+  const improved = !round.aborted && (!top || round.points > points(top))
+  if (!round.aborted) {
+    const { stars, combo, defeated, gates, chest } = round
+    const last = { stars, combo, defeated, gates, chest }
+    if (improved) top = last
+    r.players ??= [null, null, null]
+    r.players[player] = { top, last }
+  }
   ticketDay(state.tickets, today())
-  save()
-  show(`<section><p class="eyebrow">ステージ ${stage}</p>
-    <h1>${cleared ? 'ゴール！' : 'ここまで'} ${score}こ あつめたよ</h1>
-    ${YomiGames.runner.preview(stage)}
-    <h2>さいこうきろく　★ ${r.best}</h2>
-    <button class="primary">ホームへ</button></section>`)
-  $('.primary').onclick = home
+  const saved = save()
+  return { saved, improved: saved && improved, top: saved && top ? points(top) : null }
 }
