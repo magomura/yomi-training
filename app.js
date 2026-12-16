@@ -618,7 +618,7 @@ function wordTask({ x, source, type }) {
   const local = type === 'wordReview'
     ? catalog([run.story], wordKey).get(wordKey(x))
     : null
-  const inStory = type === 'wordPreview' || Boolean(local)
+  const context = wordContext(state, run.story, wordKey(x), wordKey)
   if (local) {
     x = local.x
     source = local.source
@@ -626,12 +626,16 @@ function wordTask({ x, source, type }) {
   const y = reading(x.word),
     p = x.part
   return {
-    title: inStory
-      ? 'この お話《はなし》では、どう 読《よ》む？'
-      : 'べつの お話《はなし》の ふくしゅうだよ。どう 読《よ》む？',
+    title: {
+      read: 'この お話《はなし》では、どう 読《よ》む？',
+      upcoming: 'なんて 読《よ》むかな？',
+      other: 'べつの お話《はなし》の ふくしゅうだよ。どう 読《よ》む？',
+    }[context],
     body:
       '<p class="note">' +
-      (type === 'wordPreview' ? 'これから 出《で》会《あ》う ことば' : 'ことばの 練習《れんしゅう》') +
+      (type === 'wordPreview'
+        ? 'これから 読《よ》む お話《はなし》に 出《で》てくる ことば'
+        : 'ことばの 練習《れんしゅう》') +
       '</p>' +
       big(plain(x.word)) +
       '<p>' +
@@ -640,8 +644,11 @@ function wordTask({ x, source, type }) {
     answer: y,
     wrong: x.wrong,
     hints: [x.meaning, dots(y), 'はじめの 音《おと》は「' + beats(y)[0] + '」'],
-    readingNote: (inStory ? 'この お話《はなし》では' : '') +
-      '『' + y + '』と 読《よ》むよ。',
+    readingNote: {
+      read: `この お話《はなし》では『${y}』と 読《よ》むよ。`,
+      upcoming: `『${y}』と 読《よ》むよ。この あと、お話《はなし》に 出《で》てくるよ。`,
+      other: `『${y}』と 読《よ》むよ。`,
+    }[context],
     explain: ruby(x.word) + '　' + x.meaning,
     help: () => [
       {

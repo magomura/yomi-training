@@ -10,6 +10,17 @@ function catalog(stories, key) {
     }
   return words
 }
+// 復習枠にも初めて読む言葉がある。同じ表記・読みなら読了済みの場面を優先する。
+function wordContext(state, story, target, key) {
+  const completed = state.stories[story.id]?.scenes
+  let context = 'other'
+  for (const scene of story.scenes) {
+    if (![...scene.words, ...scene.spare].some((w) => key(w) === target)) continue
+    if (completed?.[scene.id]) return 'read'
+    context = 'upcoming'
+  }
+  return context
+}
 function dueWords(s, dict, date) {
   return Object.entries(s.words)
     .filter(([k, w]) => dict.has(k) && w.due !== null && w.due <= date)
@@ -86,6 +97,7 @@ function confirmation(scene, c) {
 if (typeof module !== 'undefined')
   module.exports = {
     catalog,
+    wordContext,
     dueWords,
     reviewScene,
     storyPlan,
