@@ -41,6 +41,9 @@ const url = require('node:url').pathToFileURL(
     await p.keyboard.press('1')
     assert.ok(await p.isEnabled('.primary'))
     await p.tap('#exit')
+    assert.match(await p.textContent('main'), /チケットは、10ステップ/)
+    assert.equal(await p.locator('#listen, .finds, .voyage, #play').count(), 0)
+    await p.tap('.primary')
     await p.tap('[data-level="3"]')
     await p.tap('[data-book]')
     assert.deepEqual(await p.locator('h2 rt').allTextContents(), ['よ'])
@@ -82,6 +85,7 @@ const url = require('node:url').pathToFileURL(
     }
     assert.match(await p.textContent('h2'), /たしかめ/)
     assert.equal(await p.evaluate(() => state.collection.completed), 0)
+    assert.equal(await p.evaluate(() => state.tickets.held), 0)
     await p.tap('#exit')
     await p.reload()
     assert.deepEqual(
@@ -90,8 +94,9 @@ const url = require('node:url').pathToFileURL(
         state.collection.completed,
         state.collection.pendingLevel,
         state.collection.lookups,
+        state.tickets.totalEarned,
       ]),
-      [0, 0, null, 1],
+      [0, 0, null, 1, 0],
     )
     assert.deepEqual(errors, [])
     console.log(

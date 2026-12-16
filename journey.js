@@ -28,6 +28,7 @@ const journey = (() => {
     ['reread', 'もどり道《みち》のコンパス', 'よみなおして じぶんで 3かい せいかい', 'もどって よむと、こたえの てがかりが みえてくるね。'],
     ['book1', 'はじめての一冊《いっさつ》', 'おはなしを 1さつ よみおえる', 'さいごまで よめたね。本《ほん》だなで また あえるよ。'],
     ['three', '三《み》つ星《ぼし》の帆《ほ》', 'おなじ LEVEL で 3かい つづけて ぜんぶ いちどで せいかい', 'ていねいに よんだ しるし。ほに ほしが かがやくよ。'],
+    ['listen', 'きいたよの貝《かい》がら', '「きいたよ」が 5かい', 'こえに だして よんだ おはなしが、かいがらに ひびくよ。'],
     ['days', '旅《たび》の日誌《にっし》', 'あわせて 10にち れんしゅう', 'すこしずつ すすんだ たびの きろくだよ。'],
   ].map(([id, name, hint, text]) => ({ id, kind: 3, name, hint, text }))
   const items = [...places, ...rare, ...keepsakes]
@@ -80,6 +81,7 @@ const journey = (() => {
     reread: '<circle r="32" fill="#fcf6d9" stroke="#c48b45" stroke-width="6"/><path fill="#d45f45" d="M-8 -7L18 -24L8 7Z"/><path fill="#245273" d="M8 7L-18 24L-8 -7Z"/>',
     book1: book + at(16, -4, star, 1.25),
     three: at(0, 22, boat, .85) + at(-24, -23, star) + at(2, -36, star) + at(25, -22, star),
+    listen: at(0, 3, shell, 1.6) + at(24, -23, star),
     days: '<rect x="-26" y="-32" width="52" height="64" rx="5" fill="#296482"/><path stroke="#ffda84" stroke-width="4" d="M-16 -32V32M-3 13H16"/>' + at(5, -8, star, 1.5),
     book,
   }

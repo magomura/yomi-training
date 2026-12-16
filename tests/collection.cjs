@@ -16,7 +16,7 @@ async function check(p, width) {
   const snapshot = () => p.evaluate(() => JSON.parse(localStorage.getItem('yomi-training:v1')))
   await p.goto(url)
   await p.click('#album')
-  assert.equal(await p.locator('.tile:disabled').count(), 17)
+  assert.equal(await p.locator('.tile:disabled').count(), 18)
   await p.click('[data-filter="4"]')
   assert.equal(await p.locator('[data-shelf]').count(), 0)
 

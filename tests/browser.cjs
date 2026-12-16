@@ -104,6 +104,8 @@ const url = require('node:url').pathToFileURL(
                     valid: validState(state),
                     total: state.total,
                     completed: state.collection.completed,
+                    tickets: state.tickets.held,
+                    ticket: run.ticket,
                     correct: run.correct,
                   }
                 }
@@ -170,6 +172,8 @@ const url = require('node:url').pathToFileURL(
         assert.equal(result.completed, before + 1)
         assert.ok(result.valid)
         if (width !== 320) assert.equal(result.correct, level === 3 ? 7 : 10)
+        assert.equal(result.tickets, width === 320 ? 0 : Math.min(3, before + 1))
+        assert.equal(result.ticket, width === 320 ? 'practice' : before < 3 ? 'earned' : 'limit')
         assert.deepEqual(result.overflow, [])
         await p.reload()
         assert.equal(

@@ -68,10 +68,12 @@ function home() {
     )
     .join('')}</div></section>
   ${journey.homeCard()}
+  <section>${playLink()}</section>
   <section><div class="row"><strong>今日《きょう》のミッション</strong><b>${n} / 10ステップ</b></div>${bar(n)}</section>
   <details><summary>おうちの方《かた》へ</summary><p>学習《がくしゅう》日数《にっすう》 ${state.studyDays}日《にち》 ・ 合計《ごうけい》 ${state.total}ステップ<br>記録《きろく》はこのブラウザに保存《ほぞん》されます。</p>
   <label>物語《ものがたり》のふりがな <select><option value="tap">おしてだす</option><option value="always">いつもだす</option></select></label></details>`)
   $('#album').onclick = () => journey.album()
+  $('#play').onclick = () => playground()
   $('select').value = state.settings.ruby
   $('select').onchange = (e) => {
     state.settings.ruby = e.target.value
@@ -112,13 +114,11 @@ function frame(body, shown = run.index) {
     state.collection.pendingLevel = null
     state.collection.streaks[run.level] = 0
     save()
-    home()
-    $('main').insertAdjacentHTML(
-      'afterbegin',
-      '<p class="feedback">ここまで、おつかれさま。 ' +
-        run.index +
-        ' ステップ できたよ。</p>',
-    )
+    show(`<section><h1>ここまで、おつかれさま。</h1>
+      <p>${run.index} ステップ できたよ。</p>
+      <p>チケットは、10ステップを さいごまで やると もらえるよ。</p>
+      <button class="primary">ホームへ</button></section>`)
+    $('.primary').onclick = home
   }
 }
 function finish() {
@@ -130,10 +130,18 @@ function finish() {
   ${run.looked?.size ? '<p>ことばを しらべた 回数《かいすう》　' + run.looked.size + '回《かい》</p>' : ''}
   ${run.graded > run.correct + run.recovered ? '<p>こたえを 見《み》て すすんだのは ' + (run.graded - run.correct - run.recovered) + '問《もん》。</p>' : ''}
   ${journey.summary()}
+  ${(run.opened || []).map((n) => '<p class="level">ステージ ' + n + ' が ひらいたよ！</p>').join(' ')}
+  <p class="ticket-note">${ticketMessage()}</p>
+  <button id="listen" ${run.listened ? 'disabled' : ''}>${run.listened
+    ? 'きいたよ！ つぎの あそびに たからばこが でるよ。'
+    : 'おうちの人《ひと》が 聞《き》いたら、<br>ここを 長《なが》おし<br><span>2びょう おしてね</span>'}</button>
   ${closing ? '<p class="feedback">' + closing + '</p>' : ''}
   ${next ? '<button id="continue">つづきを 読《よ》む →</button>' : ''}
   ${run.scene ? '<p>お話《はなし》 してみよう。<br>' + ruby(run.story.talk) + '</p>' : ''}
+  <div>${playLink(true)}</div>
   <button class="primary">ホームへ</button></section>`)
+  $('#play').onclick = () => playground()
+  if (!run.listened) listenButton($('#listen'))
   if (next) $('#continue').onclick = () => playScene(run.story, next, false, run.dict)
   $('#album').onclick = () => journey.album()
   $('.primary').onclick = home
@@ -855,4 +863,198 @@ function confirmText(step) {
       true,
     )
   })
+}
+
+function ticketMessage() {
+  if (run.ticket === 'earned') return 'あそびチケットを 1まい もらったよ！'
+  if (run.ticket === 'limit') return '今日《きょう》の チケットは、もう 3まい もらったよ。つづきは また あした。'
+  return '今回《こんかい》は、チケットは おやすみ。つぎの 10ステップで、また もらえるよ。<br>' +
+    (run.level === 3 ? 'しつもんは、本文《ほんぶん》を 見《み》て たしかめよう'
+      : '小《ちい》さな ステップで たしかめながら すすもう')
+}
+
+function listenButton(button) {
+  let timer, input
+  function cancel() {
+    clearTimeout(timer)
+    input = null
+    button.classList.remove('holding')
+    window.removeEventListener('blur', cancel)
+    document.removeEventListener('visibilitychange', cancel)
+  }
+  function hold(key) {
+    if (input != null || button.disabled) return
+    input = key
+    button.classList.add('holding')
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', cancel)
+    timer = setTimeout(() => {
+      cancel()
+      if (!button.isConnected || !listenedOnce(state, run, today())) return
+      save()
+      const top = window.scrollY
+      finish()
+      window.scrollTo(0, top)
+    }, 2000)
+  }
+  button.onpointerdown = (e) => {
+    if (e.isPrimary && e.button === 0) hold(e.pointerId)
+  }
+  button.onpointermove = (e) => {
+    const box = button.getBoundingClientRect()
+    if (input === e.pointerId && (e.clientX < box.left || e.clientX > box.right ||
+        e.clientY < box.top || e.clientY > box.bottom)) cancel()
+  }
+  button.onpointerleave = button.onpointerup = button.onpointercancel = cancel
+  button.oncontextmenu = (e) => e.preventDefault()
+  button.onblur = cancel
+  button.onkeydown = (e) => {
+    if (![' ', 'Enter'].includes(e.key)) return
+    e.preventDefault()
+    if (!e.repeat) hold(e.key)
+  }
+  button.onkeyup = (e) => { if (e.key === input) cancel() }
+}
+
+// 日付をまたいで画面を開いたままでも、前日の上限でボタンを押せなくしない。
+function refreshTickets() {
+  if (state.tickets.day === today()) return
+  ticketDay(state.tickets, today())
+  if ($('#play')) {
+    const card = $('#play').parentElement
+    card.innerHTML = playLink(Boolean($('#listen')))
+    $('#play').onclick = () => playground()
+  } else if ($('[data-stage]') && !$('[role=alert]')) playground()
+}
+function nextMidnight() {
+  const now = new Date()
+  const next = new Date(now)
+  next.setHours(24, 0, 0, 0)
+  setTimeout(() => {
+    refreshTickets()
+    nextMidnight()
+  }, next - now)
+}
+nextMidnight()
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshTickets()
+})
+
+function playBlock(stage) {
+  const t = state.tickets
+  ticketDay(t, today())
+  if (t.playedToday >= 3) return '今日《きょう》は 3かい あそんだよ。つづきは また あした。'
+  if (!t.held) return '10ステップを ていねいに さいごまで やると、チケットを もらえるよ'
+  if (stage && !state.game.runner.unlocked.includes(stage)) return 'まだ ひらいて いないよ。'
+  return ''
+}
+function playLink(summary = false) {
+  const reason = playBlock()
+  return `<div class="ticket">あそびチケット <b>${state.tickets.held} まい</b></div>
+    ${reason && (!summary || state.tickets.held) ? '<p class="lead">' + reason + '</p>' : ''}
+    <button id="play" ${reason ? 'disabled' : ''}>あそびばへ →</button>`
+}
+
+let selectedPlayer = 0
+function playground(error = '') {
+  const game = YomiGames.runner
+  const reason = error || playBlock()
+  const t = state.tickets
+  show(`<p class="eyebrow">あそびば</p><h1>${game.name}</h1>
+    <div class="ticket">チケット ${t.held}まい <b>今日《きょう》 あと ${3 - t.playedToday}かい</b></div>
+    ${reason ? '<p role="alert">' + reason + '</p>' : ''}
+    ${state.listened.bonusPending ? '<p>つぎは 金色《きんいろ》の たからばこが でるよ！</p>' : ''}
+    <p>きろくを のこす マークを えらぼう</p>
+    <div class="players">${game.avatars.map((name, i) =>
+      `<button data-player="${i}" aria-pressed="${selectedPlayer === i}">${name}</button>`
+    ).join('')}</div>
+    ${game.stages.map((n) => {
+      const open = state.game.runner.unlocked.includes(n)
+      const hint = n === 2 ? '10ステップを 5かい おえよう' : 'お話《はなし》を 1つ よみおえよう'
+      const record = state.game.runner.stages[n]?.players?.[selectedPlayer]
+      const score = record ? 'ベスト ' + game.points(record.top) + ' pt<br>まえ ' + game.points(record.last) + ' pt' : 'きろくなし'
+      return `<button class="stage" data-stage="${n}" ${!open || reason ? 'disabled' : ''}>
+        ${open ? game.preview(n) : '<span class="padlock" aria-label="かぎ"></span>'}
+        <span><small>ステージ ${n}</small><br>${open ? game.titles[n] : 'おたのしみ'}
+        <br><small>${open ? score : hint}</small></span></button>`
+    }).join('')}
+    <button id="back">ホームへ</button>`)
+  $('#back').onclick = home
+  for (const b of document.querySelectorAll('[data-player]')) {
+    b.onclick = () => {
+      selectedPlayer = Number(b.dataset.player)
+      playground(error)
+      $(`[data-player="${selectedPlayer}"]`).focus()
+    }
+  }
+  for (const b of document.querySelectorAll('[data-stage]:enabled'))
+    b.onclick = () => confirmPlay(Number(b.dataset.stage))
+}
+
+function confirmPlay(stage) {
+  const game = YomiGames.runner
+  show(`<section><p class="eyebrow">ステージ ${stage}</p><h1>${game.titles[stage]}</h1>
+    ${game.preview(stage)}
+    <p>${game.avatars[selectedPlayer]}　48びょうで ゴール！ そのあと ボスに いどめるよ。</p>
+    <p>カニは １かい、タコの あしは ２だんジャンプ。フグは くぐろう。</p>
+    <p>★16こで にじのウェーブ！ おおむれが きたら「いま！」で おそう。おおむれは バリアを とおるよ。</p>
+    <h2>チケットを 1まい つかって あそぶ？</h2>
+    <button id="startGame" class="primary">あそぶ</button>
+    <button id="cancelGame">やめる</button></section>`)
+  $('#cancelGame').onclick = () => playground()
+  const button = $('#startGame')
+  button.onclick = () => {
+    if (button.disabled || !button.isConnected) return
+    button.disabled = true
+    const reason = playBlock(stage)
+    if (reason) return playground(reason)
+    const t = state.tickets
+    const bonus = state.listened.bonusPending
+    t.held--
+    t.playedToday++
+    t.totalUsed++
+    state.listened.bonusPending = false
+    if (!save()) {
+      t.held++
+      t.playedToday--
+      t.totalUsed--
+      state.listened.bonusPending = bonus
+      return playground('いまは あそびばを ひらけません')
+    }
+    show(`<div class="row"><button id="stopGame" class="text-button">やめる</button>
+      <h2>${game.titles[stage]}</h2>
+      <button id="pauseGame" class="text-button">きゅうけい</button></div>
+      <div id="runner"></div>`)
+    $('#stopGame').onclick = () => game.stop()
+    $('#pauseGame').onclick = () => game.pause()
+    const player = selectedPlayer
+    game.start($('#runner'), {
+      stage, bonus, player, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onCourseEnd: (round) => saveCourse(stage, player, round),
+    }, () => {
+      $('#stopGame').hidden = $('#pauseGame').hidden = $('#alt').hidden = true
+      $('#go').onclick = home
+    })
+  }
+}
+
+// 通常コースの決着だけを記録。ボス戦は同じチケットのおまけ。
+function saveCourse(stage, player, round) {
+  const r = (state.game.runner.stages[stage] ??= { plays: 0, best: 0, cleared: false })
+  r.plays++
+  r.best = Math.max(round.stars + (round.chest ? 5 : 0), r.best)
+  r.cleared ||= round.cleared
+  const points = YomiGames.runner.points
+  let top = r.players?.[player]?.top
+  const improved = !round.aborted && (!top || round.points > points(top))
+  if (!round.aborted) {
+    const { stars, combo, defeated, gates, chest } = round
+    const last = { stars, combo, defeated, gates, chest }
+    if (improved) top = last
+    r.players ??= [null, null, null]
+    r.players[player] = { top, last }
+  }
+  ticketDay(state.tickets, today())
+  const saved = save()
+  return { saved, improved: saved && improved, top: saved && top ? points(top) : null }
 }
