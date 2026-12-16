@@ -68,7 +68,8 @@ async function keyboard(p) {
     p.on('pageerror', (e) => errors.push(e))
     await p.goto(url)
     await questions(p)
-    const isolated = await browser.newPage()
+    const isolated = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    isolated.on('pageerror', (e) => errors.push(e))
     await isolated.goto(url)
     await reviewContext(isolated)
     await isolated.close()
@@ -135,7 +136,7 @@ async function questions(p) {
               throw Error('E-18 part')
           } else if (part.answer !== beats(reading(x.word)).length)
             throw Error('E-18 beats')
-          if (!q.title.includes('この お話')) throw Error('YR-08')
+          if (q.title !== 'なんて 読《よ》むかな？') throw Error('A-1')
         }
       }
     }
@@ -196,23 +197,39 @@ async function reviewContext(p) {
     run = { story, scene: current }
     const review = { ...entry, type: 'wordReview' }
     const q = wordTask(review)
-    if (!q.title.includes('この お話') || !q.body.includes(local.phrase) ||
+    if (q.title !== 'なんて 読《よ》むかな？' || !q.body.includes(local.phrase) ||
         q.hints[0] !== local.meaning || q.help()[0].answer !== local.meaning)
       throw Error('CR9-2 shared word')
+    completeScene(state, story, later, today())
+    if (wordTask(review).title !== 'この お話《はなし》では、どう 読《よ》む？')
+      throw Error('A-1 completed spare')
     run.story = { id: 'test-elsewhere', scenes: [current] }
     const other = wordTask(review)
-    if (!other.title.includes('べつの') || !other.body.includes(first.phrase) ||
-        other.readingNote.includes('この お話')) throw Error('CR9-2 unrelated word')
+    if (other.title !== 'べつの お話《はなし》の ふくしゅうだよ。どう 読《よ》む？' ||
+        !other.body.includes(first.phrase) ||
+        other.readingNote !== '『たびびと』と 読《よ》むよ。') throw Error('CR9-2 unrelated word')
   })
   // Exercise two actual wrong submissions with the support steps between them.
   for (const type of ['wordPreview', 'wordReview']) {
     await p.evaluate((type) => {
       const story = material.stories[0], scene = story.scenes[0]
       const x = scene.words.find((w) => w.part)
+      if (type === 'wordReview') completeScene(state, story, scene, today())
       const step = { type, x, source: scene, key: wordKey(x) }
       run = { story, scene, steps: [step], index: 0, level: 3, correct: 0, graded: 0 }
       mainTask(step)
     }, type)
+    const preview = type === 'wordPreview'
+    const expectedTitle = preview ? 'なんて 読《よ》むかな？' : 'この お話《はなし》では、どう 読《よ》む？'
+    const expectedLabel = preview
+      ? 'これから 読《よ》む お話《はなし》に 出《で》てくる ことば'
+      : 'ことばの 練習《れんしゅう》'
+    assert.equal(await p.innerHTML('h2'), await p.evaluate((t) => ruby(t), expectedTitle))
+    assert.equal(await p.innerHTML('#body .note'), await p.evaluate((t) => ruby(t), expectedLabel))
+    assert.equal(await p.locator('#body p:not(.note) rt, .scene').count(), 0)
+    assert.ok(!(await p.locator('main rt').allTextContents()).includes('きたかぜ'))
+    if (process.env.YOMI_SHOTS)
+      await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/' + type + '.png' })
     const [wrong, meaning, part, answer] = await p.evaluate(() => {
       const x = run.steps[0].x
       return [x.wrong[0], x.meaning, x.part.yomi, reading(x.word)]
@@ -235,7 +252,13 @@ async function reviewContext(p) {
       copy.querySelectorAll('rt').forEach((rt) => rt.remove())
       return copy.textContent
     })
-    assert.ok(note.includes('この お話では『' + answer + '』と 読むよ。'), note)
+    const expected = preview
+      ? '『' + answer + '』と 読むよ。この あと、お話に 出てくるよ。'
+      : 'この お話では『' + answer + '』と 読むよ。'
+    assert.ok(note.includes(expected), note)
+    if (preview) assert.ok(!note.includes('この お話では'))
+    if (process.env.YOMI_SHOTS)
+      await p.screenshot({ fullPage: true, path: process.env.YOMI_SHOTS + '/' + type + '-note.png' })
   }
-  console.log('CR9-2 CR9-3 PASS')
+  console.log('A-1 A-2 A-3 CR9-2 CR9-3 PASS')
 }

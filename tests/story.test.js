@@ -10,6 +10,7 @@ const {
 } = require('../engine')
 const {
   catalog,
+  wordContext,
   dueWords,
   reviewScene,
   storyPlan,
@@ -107,4 +108,31 @@ test('S7 S11 incomplete story survives expansion', () => {
     completeScene(y, story, scene, date)
   }
   a.equal(y.stories[story.id].finishedDate, date)
+})
+
+test('A-1/A-3: completed scenes decide the context, not the review slot', () => {
+  const s = fresh(), story = stories[0]
+  const contexts = (sc, again = false) => storyPlan(sc, again, [], wordKey)
+    .slice(0, 5).map((step) => wordContext(s, story, step.key, wordKey))
+  a.deepEqual(contexts(scene), Array(5).fill('upcoming'))
+  completeScene(s, story, scene, date)
+  const before = structuredClone(s)
+  a.deepEqual(contexts(story.scenes[1]), ['read', 'read', 'upcoming', 'upcoming', 'upcoming'])
+  a.deepEqual(contexts(scene, true), Array(5).fill('read'))
+  a.equal(wordContext(s, story, '旅人|りょじん', wordKey), 'other')
+  a.deepEqual(s, before)
+})
+
+test('A-1: an earlier unread occurrence cannot hide a completed spare', () => {
+  const word = { word: '空《そら》' }
+  const story = { id: 'test-story', scenes: [
+    { id: 'test-a', words: [word], spare: [] },
+    { id: 'test-b', words: [], spare: [word] },
+  ] }
+  const s = fresh()
+  const context = () => wordContext(s, story, wordKey(word), wordKey)
+  completeScene(s, { ...story, id: 'test-other' }, story.scenes[1], date)
+  a.equal(context(), 'upcoming')
+  completeScene(s, story, story.scenes[1], date)
+  a.equal(context(), 'read')
 })

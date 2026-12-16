@@ -120,6 +120,13 @@ const url = require('node:url').pathToFileURL(
                 }
                 const step = run.steps[run.index]
                 kinds.add(step.type)
+                // First two scenes, with a reload after completing scene one.
+                if (step.key && width !== 320 && state.levelDone[3] < 2) {
+                  const known = state.levelDone[3] === 1 &&
+                    ['北風|きたかぜ', '旅人|たびびと'].includes(step.key)
+                  const title = known ? 'この お話《はなし》では、どう 読《よ》む？' : 'なんて 読《よ》むかな？'
+                  if ($('h2').innerHTML !== ruby(title)) throw Error('A-1 ' + step.key)
+                }
                 const q =
                   step.type === 'question'
                     ? storyQuestion(step)
