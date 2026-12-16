@@ -67,9 +67,11 @@ function home() {
         `<button data-level="${i}">LEVEL ${i}<br><span style="font-size:13px">${levels[i]}</span></button>`,
     )
     .join('')}</div></section>
+  ${journey.homeCard()}
   <section><div class="row"><strong>今日《きょう》のミッション</strong><b>${n} / 10ステップ</b></div>${bar(n)}</section>
   <details><summary>おうちの方《かた》へ</summary><p>学習《がくしゅう》日数《にっすう》 ${state.studyDays}日《にち》 ・ 合計《ごうけい》 ${state.total}ステップ<br>記録《きろく》はこのブラウザに保存《ほぞん》されます。</p>
   <label>物語《ものがたり》のふりがな <select><option value="tap">おしてだす</option><option value="always">いつもだす</option></select></label></details>`)
+  $('#album').onclick = () => journey.album()
   $('select').value = state.settings.ruby
   $('select').onchange = (e) => {
     state.settings.ruby = e.target.value
@@ -120,12 +122,20 @@ function frame(body, shown = run.index) {
   }
 }
 function finish() {
+  const closing = run.scene?.closing
+  const next = closing && run.story.scenes[run.story.scenes.indexOf(run.scene) + 1]
   show(`<section><p class="eyebrow">☆ TODAY’S MISSION ・ LEVEL ${run.level}</p>
   <h1>10ステップ、取《と》り組《く》めたね！</h1><p>はじめに できたのは ${run.graded}問《もん》の うち ${run.correct}問《もん》。</p>
   ${run.recovered ? '<p>もういちど 考《かんが》えて、' + run.recovered + '問《もん》 できたよ。</p>' : ''}
   ${run.looked?.size ? '<p>ことばを しらべた 回数《かいすう》　' + run.looked.size + '回《かい》</p>' : ''}
+  ${run.graded > run.correct + run.recovered ? '<p>こたえを 見《み》て すすんだのは ' + (run.graded - run.correct - run.recovered) + '問《もん》。</p>' : ''}
+  ${journey.summary()}
+  ${closing ? '<p class="feedback">' + closing + '</p>' : ''}
+  ${next ? '<button id="continue">つづきを 読《よ》む →</button>' : ''}
   ${run.scene ? '<p>お話《はなし》 してみよう。<br>' + ruby(run.story.talk) + '</p>' : ''}
   <button class="primary">ホームへ</button></section>`)
+  if (next) $('#continue').onclick = () => playScene(run.story, next, false, run.dict)
+  $('#album').onclick = () => journey.album()
   $('.primary').onclick = home
 }
 function commitStep(step) {
@@ -591,7 +601,7 @@ function chooseStory() {
         ? `<p>${sceneLabel(story, scene)}</p>
     <p>${ruby(scene.recap || story.talk)}</p>
     <button class="primary" data-book="${i}">${last ? 'つづきを 読《よ》む' : 'はじめる'} →</button>`
-        : 'つづきは じゅんびちゅう'
+        : `<p>全《ぜん》${story.totalScenes}場面《ばめん》</p>つづきは じゅんびちゅう`
     }</section>`,
         )
         .join('') +
@@ -600,18 +610,19 @@ function chooseStory() {
         : '') +
       '<button id="back" class="text-button">ホームへ</button>',
   )
-  function play({ story, scene }, again) {
-    begin(3, storyPlan(scene, again, due, wordKey), {
-      story,
-      scene,
-      dict,
-      looked: new Set(),
-    })
-  }
   $('#back').onclick = home
   for (const b of document.querySelectorAll('[data-book]'))
-    b.onclick = () => play(visible[b.dataset.book], false)
-  if (review) $('#again').onclick = () => play(review, true)
+    b.onclick = () => {
+      const { story, scene } = visible[b.dataset.book]
+      playScene(story, scene, false, dict)
+    }
+  if (review) $('#again').onclick = () => playScene(review.story, review.scene, true, dict)
+}
+function playScene(story, scene, again, dict) {
+  const due = dueWords(state, dict, today())
+  begin(3, storyPlan(scene, again, due, wordKey), {
+    story, scene, dict, looked: new Set(),
+  })
 }
 function wordTask({ x, source, type }) {
   // 全作品の辞書は掲載順。復習の用例と補助問題は今の作品を優先する。
@@ -683,17 +694,17 @@ function wordTask({ x, source, type }) {
     ],
   }
 }
-function annotated(line, current) {
+function annotated(line, current, reader = run, stage = state.breakStage) {
   const refs = []
   let offset = 0
-  const html = chunks(line, state.breakStage, -1, (part) => {
+  const html = chunks(line, stage, -1, (part) => {
     const start = offset
     offset += part.length
     return part.replace(rubyPattern, (raw, a, b, c, d, i) => {
-      const w = wordAt(line, start + i, raw.length, run.dict)
+      const w = wordAt(line, start + i, raw.length, reader.dict)
       const key = w ? wordKey(w) : wordKey({ word: raw })
       const id = refs.push({ w, key }) - 1
-      const shown = state.settings.ruby === 'always' || run.looked.has(key)
+      const shown = state.settings.ruby === 'always' || reader.looked.has(key)
       const content =
         '<ruby>' +
         (a || c) +

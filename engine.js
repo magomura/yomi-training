@@ -302,7 +302,41 @@ function tally(r, success) {
   r.correct += Number(success)
   r.last5 = [...r.last5, Number(success)].slice(-5)
 }
-function settle(s, run, step, date) {
+const milestones = [1, 2, 3, 5, 7, 10, 14, 18]
+const discoveries = ['rare-0', 'rare-1', 'rare-2', 'rare-3']
+
+// 10ステップの決着からだけ呼ぶ。試用中の達成分は拾い、抽選は今回分だけ。
+function collect(s, date, rng) {
+  const c = s.collection
+  const awards = []
+  function give(id) {
+    if (!c.owned.includes(id)) awards.push(id)
+  }
+  milestones.forEach((at, i) => {
+    if (c.completed >= at) give('place-' + i)
+  })
+  if (c.drawDay !== date) {
+    c.drawDay = date
+    c.dailyDraws = 0
+  }
+  const remaining = discoveries.filter((id) => !c.owned.includes(id))
+  if (remaining.length && c.dailyDraws < 3) {
+    c.dailyDraws++
+    if (c.missDraws >= 14 || rng() < 0.12) {
+      give(remaining[Math.floor(rng() * remaining.length)])
+      c.missDraws = 0
+    } else c.missDraws++
+  }
+  if (c.lookups >= 10) give('lookup')
+  if (c.rereads >= 3) give('reread')
+  if (Object.values(s.stories).some((book) => book.finishedDate)) give('book1')
+  if ([1, 2, 3].some((level) => c.best[level] >= 3)) give('three')
+  if (s.studyDays >= 10) give('days')
+  c.owned.push(...awards)
+  c.lastAwards = awards
+}
+
+function settle(s, run, step, date, rng = Math.random) {
   if (step.done) return false
   step.done = true
   const { type, x, misses = 0, focus } = step,
@@ -348,12 +382,17 @@ function settle(s, run, step, date) {
   }
   run.index++
   if (run.index === 10) {
-    if (l === 3) completeScene(s, run.story, run.scene, date)
+    if (l === 3) {
+      const finished = s.stories[run.story.id]?.finishedDate
+      completeScene(s, run.story, run.scene, date)
+      run.newBook = !finished && Boolean(s.stories[run.story.id].finishedDate)
+    }
     c.completed++
     c.pendingLevel = null
     s.levelDone[l]++
     c.streaks[l] = run.correct === run.graded ? c.streaks[l] + 1 : 0
     c.best[l] = Math.max(c.best[l], c.streaks[l])
+    collect(s, date, rng)
     s.recent = [
       { level: l, correct: run.correct, graded: run.graded, date },
       ...s.recent,

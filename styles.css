@@ -387,3 +387,124 @@ rt[hidden] {
 .guide {
   font-size: 16px;
 }
+
+/* ことばの海の旅 */
+.postcard {
+  display: block;
+  width: 100%;
+  border-radius: 18px;
+}
+.voyage {
+  background: #edf2ef;
+}
+.voyage #album {
+  background: white;
+}
+.voyage .postcard {
+  margin-bottom: 18px;
+}
+.voyage h2 {
+  font-size: 20px;
+  text-wrap: balance;
+}
+.finds {
+  margin: 18px 0 4px;
+  padding-top: 18px;
+  border-top: 1px solid #dce5dd;
+}
+.finds > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  font-weight: 700;
+}
+.finds .postcard {
+  width: 32%;
+  flex: none;
+  border-radius: 8px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0;
+}
+.filters button {
+  font-size: 15px;
+  min-height: 54px;
+  flex: auto;
+  width: auto;
+  padding: 8px 12px;
+  margin: 0;
+  border-radius: 24px;
+}
+.filters [aria-pressed=true], #done {
+  background: var(--main);
+  color: white;
+}
+.filters [aria-pressed=true] rt, #done rt {
+  color: inherit;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  background: white;
+  border: 1px solid #dce5dd;
+  box-shadow: 0 4px 12px #274a360c;
+  padding: 8px 8px 14px;
+  font-size: clamp(15px, 4vw, 18px);
+  text-wrap: balance;
+}
+.tile .postcard {
+  border-radius: 9px;
+}
+.tile:disabled {
+  font-weight: 500;
+  font-size: 14px;
+  color: #4b6564;
+  background: #fafbf8;
+  opacity: 1;
+  box-shadow: none;
+}
+.tile small {
+  margin: 0;
+}
+.ribbon {
+  position: absolute;
+  right: 12%;
+  top: 0;
+  width: 18px;
+  height: 36px;
+  background: #ce5934;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}
+.shelf {
+  margin-top: 24px;
+}
+#source {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+article.passage h2 {
+  color: var(--main);
+  font-size: 18px;
+}
+article.passage [data-lookup] {
+  color: var(--main);
+}
+@media (max-width: 380px) {
+  .filters button {
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+}
